@@ -22,9 +22,13 @@
 
 What stays with the model: the introduction, answering questions, objections, working out which date the customer means, negotiating a date inside the 7-day window, "already paid" when nothing is found (don't argue, `payment_dispute`), requests for a human or a callback, and language/tone.
 
+## Call logging
+
+`call_log.py` saves every call as one JSON file in `agent/logs/` (and a summary line in `calls.jsonl`): each turn with its time, every tool call with arguments and result, the code's decisions (guards, date corrections, outcome changes), the outcome and the note sent to Halcyon, and what was actually stored there. The file is rewritten after every turn, so a call that is cut off or crashes is still on disk, marked `in_progress`. The customer's name is masked everywhere (`Sunil Kumar` → `S**** K****`), including inside the bot's sentences. The loan id is kept, because an audit (HAL-1205) needs it. A failed write never breaks the call. Logs are git-ignored because they hold customer conversations. Next step for production: ship these lines to central storage with a retention period agreed with Halcyon Compliance, and mask phone numbers and amounts if the policy requires it.
+
 ## Testing
 
-1. **`test_agent_rules.py`: 27 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
+1. **`test_agent_rules.py`: 29 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
 2. **`run_eval.py` on real models (3 trials per scenario).** The production v9 baseline passes **3/8**. v10:
 
    | Model (Groq) | Result | File |

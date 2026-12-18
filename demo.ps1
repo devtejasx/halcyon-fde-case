@@ -33,10 +33,14 @@ $menu = @"
   Proof
    8  Part 1 analysis: kept rate  (53.4% -> 70.6%)
    9  Part 1 analysis: everything
-  10  Part 2 tests (34)  +  agent rule tests (27)
+  10  Part 2 tests (34)  +  agent rule tests (29)
   11  Scripted conversation P2, shown in full
   12  All 8 official scenarios x 3   (a few minutes, needs internet)
   13  Old v9 agent on P2, for before/after
+
+  Call logs (agent\logs, customer names masked)
+  14  Show the last call's log
+  15  List all logged calls
 
    0  Quit
 "@
@@ -57,6 +61,8 @@ do {
         "11" { Run-In "agent" @("run_eval.py", "--only", "P2", "--trials", "1", "-v") }
         "12" { Run-In "agent" @("run_eval.py") }
         "13" { Run-In "agent" @("run_eval.py", "--agent", "agent_v9", "--only", "P2", "--trials", "1", "-v") }
+        "14" { Run-In "agent" @("call_log.py", "last") }
+        "15" { Run-In "agent" @("call_log.py") }
         "0"  { break }
         default { Write-Host "Unknown choice: $c" }
     }

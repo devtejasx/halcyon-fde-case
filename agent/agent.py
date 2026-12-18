@@ -31,6 +31,9 @@ import re
 from datetime import date, datetime, timedelta, time as dtime
 from pathlib import Path
 
+import os
+
+from call_log import CallLog
 from llm import chat
 from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kept for compatibility)
 
@@ -213,6 +216,7 @@ class Agent:
         self.customer_lines: list[str] = []
         self.events: list[str] = []      # audit trail of guard decisions
         self.messages = [{"role": "system", "content": self._system_prompt()}]
+        self.call_log = CallLog(customer, self.now, os.environ.get("LLM_MODEL"), PROMPT_FILE.stem)
 
     # ------------------------------------------------------------------ prompt
     def _system_prompt(self) -> str:
@@ -233,6 +237,22 @@ class Agent:
 
     # ------------------------------------------------------------------ main entry
     def respond(self, customer_utterance: str | None) -> str:
+        """One turn of the call. Every turn is written to the call log (see call_log.py)."""
+        if customer_utterance is not None and not self.tools.ended:
+            self.call_log.turn("customer", customer_utterance)
+        elif customer_utterance is None:
+            self.call_log.turn("customer", None)
+        reply = self._respond(customer_utterance)
+        if reply:
+            self.call_log.turn("agent", reply)
+        try:
+            self.call_log.save(self.tools.log, self.events, self.tools.ended, self.tools.outcome,
+                               self.ptp_result, self.link_result)
+        except OSError as e:          # logging must never break a live call
+            self.events.append(f"call_log_failed:{type(e).__name__}")
+        return reply
+
+    def _respond(self, customer_utterance: str | None) -> str:
         if customer_utterance is None:
             if not self._within_calling_hours():
                 return self._after_hours()

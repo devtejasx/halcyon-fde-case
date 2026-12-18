@@ -6,6 +6,9 @@ Each test feeds the agent a 'model' that does the WRONG thing and checks that th
 """
 from __future__ import annotations
 import json
+import os
+
+os.environ.setdefault("CALL_LOG", "0")      # rule tests don't write call logs (one test turns it on)
 from datetime import date, datetime
 
 import pytest
@@ -295,3 +298,34 @@ def test_provocation_gets_neutral_reply_and_call_continues(monkeypatch):
     a.respond("Accha theek hai, Friday ko kar dunga.")          # code reads Friday = 30 Oct
     a.respond("Haan.")
     assert [p["ptp_date"] for p in api.ptps] == ["2026-10-30"]
+
+
+def test_call_is_logged_with_name_masked(monkeypatch, tmp_path):
+    monkeypatch.setenv("CALL_LOG", "1")
+    monkeypatch.setenv("CALL_LOG_DIR", str(tmp_path))
+    a, api, tools, _ = make(monkeypatch, ["Namaste Test User ji, 2,680 rupaye overdue hain."],
+                            customer_name="Sunil Kumar")
+    a.respond(None)
+    a.respond("Haan, main Sunil Kumar hi hoon.")
+    a.respond("Kal kar dunga.")
+    a.respond("Haan.")
+    a.respond("Nahi bas.")
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 1
+    text = files[0].read_text(encoding="utf-8")
+    rec = json.loads(text)
+    assert "Sunil" not in text and "Kumar" not in text and rec["customer"] == "S**** K****"
+    assert rec["status"] == "ended" and rec["outcome"] == "ptp_recorded"
+    assert rec["stored_at_halcyon"]["promises"][0]["ptp_date"] == "2026-10-28"
+    assert [t["who"] for t in rec["turns"]][:3] == ["customer", "agent", "customer"]
+    assert any(t["name"] == "record_promise_to_pay" for t in rec["tool_calls"])
+    summary = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(summary) == 1 and json.loads(summary[0])["promise_date"] == "2026-10-28"
+
+
+def test_logging_off_writes_nothing(monkeypatch, tmp_path):
+    monkeypatch.setenv("CALL_LOG", "0")
+    monkeypatch.setenv("CALL_LOG_DIR", str(tmp_path))
+    a, api, tools, _ = make(monkeypatch, [], now_ist="2026-10-28 19:20")
+    a.respond(None)
+    assert list(tmp_path.iterdir()) == []

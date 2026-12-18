@@ -10,29 +10,24 @@ Python 3.10+. Part 1 needs `pandas`; Parts 2–3 need `pytest` only.
 
 ## Running the agent
 
-Any OpenAI-compatible endpoint with tool calling works (`agent/llm.py`).
+The agent runs on a **local Ollama model**: no API key, no internet, nothing leaves the laptop. That is the default in `agent/llm.py`; nothing needs to be set.
 
-**Local, offline (no key):** Ollama with `qwen2.5:7b`. Slow on CPU, but there is no rate limit and it needs no network in the interview room.
+**One-time setup** (install Ollama from ollama.com first):
 ```bash
-./run_local.sh --only P4 --trials 1 -v      # one conversation, verbose
-./run_local.sh                              # all 8 provided scenarios x 3
-./run_local.sh --scenarios agent/sim/extra_scenarios.json --trials 1   # my 8 extra scenarios
+ollama pull qwen2.5:7b
+printf "FROM qwen2.5:7b\nPARAMETER num_ctx 8192\n" > Modelfile && ollama create qwen2.5-7b-8k -f Modelfile
 ```
+The 8k copy matters: Ollama's default 4,096-token context silently cuts off the agent's prompt.
 
-**Hosted (Groq free tier):**
-```bash
-cd agent
-export LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=$GROQ_API_KEY LLM_MODEL=openai/gpt-oss-120b
-python run_eval.py --only P2 --trials 1 -v
-```
-Groq's free key allows about 100 requests a day per model; a full 8×3 run of v10 needs about 30–40, because most turns are handled in code.
-
-PowerShell equivalent:
+**Run** (PowerShell, from `agent/`):
 ```powershell
-cd agent; $env:LLM_BASE_URL='https://api.groq.com/openai/v1'; $env:LLM_API_KEY=$env:GROQ_API_KEY; $env:LLM_MODEL='openai/gpt-oss-120b'; $env:PYTHONIOENCODING='utf-8'; python run_eval.py --only P2 --trials 1 -v
+$env:PYTHONIOENCODING='utf-8'; python run_eval.py --only P2 --trials 1 -v
 ```
+On this laptop's CPU (no GPU) a model reply takes roughly 20–60 s, but most turns are handled in code: the 8 official scenarios run in seconds with no model call, and the 8 extra (unscripted) scenarios × 3 take about 6 minutes. Before a demo, load the model into memory with `W` in `demo.ps1`.
 
-**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 29 passed.
+Another OpenAI-compatible endpoint can still be used by setting `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`, but the project needs none.
+
+**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 31 passed.
 
 **Call logs:** every call (demo, eval or live) is saved to `agent/logs/` as one JSON file (turns, tool calls, the code's decisions, outcome, what was stored at Halcyon) plus a line in `calls.jsonl`. Customer names are masked; the folder is git-ignored. View with `python agent/call_log.py last`. Turn off with `CALL_LOG=0`.
 

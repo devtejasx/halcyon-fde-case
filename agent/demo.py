@@ -5,7 +5,7 @@
     python demo.py --now "2026-10-28 19:20"           # after 7 pm
     python demo.py --loan-down                        # loan system returns 503
 
-Type the customer's lines. Empty line or Ctrl+C ends. Uses the same LLM_* settings as run_eval.py.
+Type the customer's lines. Empty line or Ctrl+C ends. Uses the local Ollama model by default (see llm.py).
 """
 from __future__ import annotations
 import argparse
@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "code"))
 from run_eval import build  # noqa: E402
 import agent as agent_mod  # noqa: E402
+from llm import settings  # noqa: E402
 
 
 def main():
@@ -39,7 +40,7 @@ def main():
     now, api, tools = build(sc)
     ag = agent_mod.Agent(tools, now, {"name": a.name, "loan_id": sc["loan_id"], "language": a.lang})
     print(f"[{a.now} IST · {a.lang} · {a.name} · overdue {a.overdue} · record as of {as_of}"
-          f"{' · paid ' + a.paid_at if a.paid_at else ''}{' · LOAN API DOWN' if a.loan_down else ''} · model {os.environ.get('LLM_MODEL')}]\n")
+          f"{' · paid ' + a.paid_at if a.paid_at else ''}{' · LOAN API DOWN' if a.loan_down else ''} · model {settings()[2]}]\n")
     seen = 0
     utter = None
     while True:

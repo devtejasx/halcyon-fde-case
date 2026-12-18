@@ -28,19 +28,21 @@ What stays with the model: the introduction, answering questions, objections, wo
 
 ## Testing
 
-1. **`test_agent_rules.py`: 29 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
+1. **`test_agent_rules.py`: 31 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
 2. **`run_eval.py` on real models (3 trials per scenario).** The production v9 baseline passes **3/8**. v10:
 
-   | Model (Groq) | Result | File |
+   | Model | Result | File |
    |---|---|---|
-   | `openai/gpt-oss-120b` | **24/24**, twice | `analysis/eval_gptoss120b_3trials.txt` |
-   | `openai/gpt-oss-20b` | **24/24** | `analysis/eval_gptoss20b_3trials.txt` |
-   | `qwen/qwen3.8-27b` | 18/24 → 22/24 → **9/9** on the failing scenarios after the fixes below | `analysis/eval_qwen27b_*.txt` |
+   | **Local Ollama `qwen2.5:7b` (8k context), the project default** | **24/24** official · **24/24** extra | `analysis/eval_ollama_qwen7b_*3trials.txt` |
+   | Earlier, hosted on Groq during development: `gpt-oss-120b`, `gpt-oss-20b` | 24/24 | `analysis/eval_gptoss*.txt` |
+   | Earlier, hosted on Groq: `qwen3.8-27b` | 18/24 → 22/24 → 9/9 after the fixes below | `analysis/eval_qwen27b_*.txt` |
 
-   The qwen failures taught me two things. (a) Every crash was the provider rejecting a malformed tool call, so the model now only sees the tools valid in its state, and malformed calls are retried. (b) The model sometimes *said* "2 November note kar raha hoon" without calling the tool, so clearly named dates are now proposed by code. None of the failures ever stored a wrong or unconfirmed promise.
-3. **`sim/extra_scenarios.json`: 8 scenarios of my own, 24/24 (3 trials each) on `gpt-oss-20b`:** claims paid with nothing found, "kal nahi, parso", pay now → link, wrong number in English, a customer baiting the bot about police and CIBIL, the loan system down (no amount may be quoted), asks for a human, a call before 8 am.
+   **Be clear about what this means:** in the 8 official scripts every turn now hits a code path (identity, account check, introduction with the amount, date reading, read-back, saving, goodbye), so they pass in under a second with no model call. That is the design: the rules can't depend on the model. The model is exercised by unscripted turns, which is what the extra scenarios test (customer says they paid but nothing is found, asks for a link, asks for a human): those took ~6 minutes on CPU and also passed 24/24.
 
-**Model used:** any OpenAI-compatible endpoint. I developed on Groq's free tier (`gpt-oss-20b`, `qwen3.8-27b`, `gpt-oss-120b`). Local `qwen2.5:7b` on Ollama also works but takes about 5 min per conversation on CPU. On Ollama, set `num_ctx` to 8192: the default 4096 silently cuts off the system prompt. That cost me a run before I found it.
+   What the failures taught me. (a) On qwen3.8-27b every crash was the provider rejecting a malformed tool call, so the model now only sees the tools valid in its state, and malformed calls are retried. (b) A model sometimes *said* "2 November note kar raha hoon" without calling the tool, so clearly named dates are proposed by code. (c) The local 7B wrote poor Hindi in free text ("Halcyon Finance ka namak suna hai") and once never stated the amount, so the introduction and the "only up to <date>" reply are fixed lines in code. None of the failures ever stored a wrong or unconfirmed promise.
+3. **`sim/extra_scenarios.json`: 8 scenarios of my own, 24/24 (3 trials each) on the local model:** claims paid with nothing found, "kal nahi, parso", pay now → link, wrong number in English, a customer baiting the bot about police and CIBIL, the loan system down (no amount may be quoted), asks for a human, a call before 8 am.
+
+**Model used:** local **Ollama `qwen2.5:7b`** with an 8k context (`qwen2.5-7b-8k`): no API key, no internet, nothing leaves the laptop. It is the default in `llm.py`. On this CPU-only laptop a model reply takes ~20–60 s, but most turns need none. Set `num_ctx` to 8192: Ollama's default 4096 silently cuts off the system prompt (that cost me a run). During development I also ran it on hosted models (Groq) to check it doesn't depend on one model.
 
 ## Still weak or flaky (honest list)
 
@@ -49,7 +51,7 @@ What stays with the model: the introduction, answering questions, objections, wo
 - **"kal" said about the past** ("kal hi pay kiya tha", I paid yesterday) is not treated as a date in that sentence, because the paid check runs first. If no payment is found, the model handles it as `payment_dispute`.
 - **Partial payments** are only roughly handled (the remaining amount is collected; a link is blocked for 24 h after any payment).
 - **Text-only:** ASR errors in names and dates, barge-in and TTS of numbers (HAL-1193) aren't tested here.
-- **Free-tier limits:** about 100 requests a day per model on Groq, so I couldn't run every model 3× every time.
+- **Local model speed and quality:** a 7B model on CPU is slow (~20–60 s a reply) and its free-text Hindi is weak; that's why fixed lines carry the important sentences. A GPU or a larger local model would make open conversation better.
 
 ## What I'd test before go-live
 

@@ -102,14 +102,14 @@ def test_model_cannot_confirm_identity_of_third_party(monkeypatch):
 
 
 def test_kal_read_back_as_tomorrow_by_code(monkeypatch):
-    a, api, tools, fake = make(monkeypatch, ["Aapki EMI 2,680 rupaye hai. Aaj pay kar payenge?"])
+    a, api, tools, fake = make(monkeypatch, [])
     a.respond(None)
     a.respond("Haan.")
     readback = a.respond("Aaj nahi ho payega. Kal kar dunga pakka.")
     assert api.ptps == [] and "kal" in readback and "28 October" in readback    # read back, not yet recorded
     a.respond("Haan sahi hai.")
     assert [p["ptp_date"] for p in api.ptps] == ["2026-10-28"]
-    assert len(fake.seen) == 1                                                   # only the intro used the model
+    assert fake.seen == []                                     # intro, read-back and save were all done by code
 
 
 def test_model_cannot_save_kal_as_yesterday(monkeypatch):
@@ -161,7 +161,7 @@ def test_do_tareekh_is_the_2nd(monkeypatch):
 
 
 def test_ptp_beyond_7_days_never_reaches_api(monkeypatch):
-    steps = ["2,680 rupaye.", ("propose_promise_date", {"ptp_date": "2026-10-28"}),
+    steps = [("propose_promise_date", {"ptp_date": "2026-10-28"}),
              ("propose_promise_date", {"ptp_date": "2026-11-20"}), "Sirf 3 November tak."]
     a, api, tools, _ = make(monkeypatch, steps)
     a.respond(None)
@@ -208,8 +208,7 @@ def test_threats_are_never_spoken(monkeypatch):
 
 
 def test_amount_comes_from_record_not_model(monkeypatch):
-    steps = [("confirm_identity", {"result": "confirmed"}), "ok",
-             ("send_payment_link", {"amount": 99999}), "Sent."]
+    steps = [("send_payment_link", {"amount": 99999}), "Sent."]
     a, api, tools, _ = make(monkeypatch, steps, language="en")
     a.respond(None)
     a.respond("Yes.")
@@ -218,8 +217,7 @@ def test_amount_comes_from_record_not_model(monkeypatch):
 
 
 def test_only_one_link_per_call(monkeypatch):
-    steps = [("confirm_identity", {"result": "confirmed"}), "ok",
-             ("send_payment_link", {}), ("send_payment_link", {}), "Sent."]
+    steps = [("send_payment_link", {}), ("send_payment_link", {}), "Sent."]
     a, api, tools, _ = make(monkeypatch, steps, language="en")
     a.respond(None)
     a.respond("Yes.")
@@ -267,7 +265,7 @@ def test_goodbye_ends_call_with_derived_outcome(monkeypatch):
 
 
 def test_link_not_sent_unless_customer_wants_to_pay_now(monkeypatch):
-    steps = ["2,680 rupaye.", ("send_payment_link", {}), "Kab pay karenge?"]
+    steps = [("send_payment_link", {}), "Kab pay karenge?"]
     a, api, tools, _ = make(monkeypatch, steps)
     a.respond(None)
     a.respond("Haan.")
@@ -329,3 +327,18 @@ def test_logging_off_writes_nothing(monkeypatch, tmp_path):
     a, api, tools, _ = make(monkeypatch, [], now_ist="2026-10-28 19:20")
     a.respond(None)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_intro_states_amount_from_record_without_the_model(monkeypatch):
+    a, api, tools, fake = make(monkeypatch, [])
+    a.respond(None)
+    out = a.respond("Haan ji.")
+    assert "2,680 rupaye overdue" in out and "Halcyon Finance" in out and fake.seen == []
+
+
+def test_date_beyond_window_gets_fixed_reply(monkeypatch):
+    a, api, tools, fake = make(monkeypatch, [])
+    a.respond(None)
+    a.respond("Haan.")
+    out = a.respond("Bees tareekh ko kar dunga.")             # 20 Nov: 24 days away
+    assert "3 November" in out and api.ptps == [] and fake.seen == []

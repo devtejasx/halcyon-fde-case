@@ -8,9 +8,20 @@ param([string]$Choice = "")
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:PYTHONIOENCODING = 'utf-8'
-if (-not $env:LLM_BASE_URL) { $env:LLM_BASE_URL = 'https://api.groq.com/openai/v1' }
-if (-not $env:LLM_API_KEY)  { $env:LLM_API_KEY  = $env:GROQ_API_KEY }
-if (-not $env:LLM_MODEL)    { $env:LLM_MODEL    = 'openai/gpt-oss-120b' }
+# Local Ollama only: no API key, no internet.
+$env:LLM_BASE_URL = 'http://localhost:11434/v1'
+$env:LLM_API_KEY  = 'ollama'
+$env:LLM_MODEL    = 'qwen2.5-7b-8k'
+$env:LLM_TIMEOUT  = '600'
+
+function Warm-Model {
+    Write-Host "Loading $env:LLM_MODEL into memory (kept for 60 minutes)..."
+    try {
+        Invoke-RestMethod -Method Post -Uri 'http://localhost:11434/api/generate' -TimeoutSec 300 `
+            -Body (@{ model = $env:LLM_MODEL; prompt = ''; keep_alive = '60m' } | ConvertTo-Json) | Out-Null
+        Write-Host "Model ready."
+    } catch { Write-Host "Ollama is not running. Start the Ollama app, then choose W again." }
+}
 
 function Run-In($dir, [string[]]$cmd) {
     Push-Location (Join-Path $root $dir)
@@ -33,15 +44,16 @@ $menu = @"
   Proof
    8  Part 1 analysis: kept rate  (53.4% -> 70.6%)
    9  Part 1 analysis: everything
-  10  Part 2 tests (34)  +  agent rule tests (29)
+  10  Part 2 tests (34)  +  agent rule tests (31)
   11  Scripted conversation P2, shown in full
-  12  All 8 official scenarios x 3   (a few minutes, needs internet)
+  12  All 8 official scenarios x 3   (slow on CPU: ~15-25 min)
   13  Old v9 agent on P2, for before/after
 
   Call logs (agent\logs, customer names masked)
   14  Show the last call's log
   15  List all logged calls
 
+   W  Warm up the local model (do this first, ~15 s)
    0  Quit
 "@
 
@@ -63,6 +75,8 @@ do {
         "13" { Run-In "agent" @("run_eval.py", "--agent", "agent_v9", "--only", "P2", "--trials", "1", "-v") }
         "14" { Run-In "agent" @("call_log.py", "last") }
         "15" { Run-In "agent" @("call_log.py") }
+        "W"  { Warm-Model }
+        "w"  { Warm-Model }
         "0"  { break }
         default { Write-Host "Unknown choice: $c" }
     }

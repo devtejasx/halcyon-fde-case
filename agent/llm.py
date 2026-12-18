@@ -1,17 +1,17 @@
 """Minimal OpenAI-compatible chat client (no SDK needed).
 
-Works with any provider that exposes an OpenAI-compatible /chat/completions endpoint with tool calling.
-Set three environment variables:
+DEFAULT: the local Ollama model, no API key and no internet needed.
+    One-time setup (Ollama's default 4,096-token context silently cuts off the prompt, so use an 8k copy):
+        ollama pull qwen2.5:7b
+        printf "FROM qwen2.5:7b\nPARAMETER num_ctx 8192\n" > Modelfile && ollama create qwen2.5-7b-8k -f Modelfile
 
-    LLM_BASE_URL   e.g. https://api.openai.com/v1
-                        https://generativelanguage.googleapis.com/v1beta/openai   (Gemini, has a free tier)
-                        https://api.groq.com/openai/v1                            (Groq, has a free tier)
-                        https://openrouter.ai/api/v1                              (OpenRouter)
-                        http://localhost:11434/v1                                 (Ollama, local)
-    LLM_API_KEY    your key ("ollama" for Ollama)
-    LLM_MODEL      a model that supports tool calling
+Override with environment variables only if you want another endpoint:
+    LLM_BASE_URL   default http://localhost:11434/v1   (Ollama)
+    LLM_API_KEY    default "ollama"                    (Ollama ignores it)
+    LLM_MODEL      default qwen2.5-7b-8k
+    LLM_TIMEOUT    seconds per request, default 600 (CPU inference is slow)
 
-You may replace this file with an SDK of your choice. Keep the chat() signature.
+Keep the chat() signature: the agent depends on it.
 """
 from __future__ import annotations
 import json
@@ -21,11 +21,21 @@ import urllib.error
 import urllib.request
 
 
+DEFAULT_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_MODEL = "qwen2.5-7b-8k"
+
+
+def settings() -> tuple[str, str, str]:
+    """(base_url, api_key, model): local Ollama unless LLM_* variables say otherwise."""
+    base = os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL
+    key = os.environ.get("LLM_API_KEY") or "ollama"
+    model = os.environ.get("LLM_MODEL") or DEFAULT_MODEL
+    return base.rstrip("/"), key, model
+
+
 def chat(messages: list[dict], tools: list[dict] | None = None, temperature: float = 0.2) -> dict:
     """Send messages, return the assistant message dict: {"role":"assistant","content":..., "tool_calls":[...]}."""
-    base = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    key = os.environ["LLM_API_KEY"]
-    model = os.environ["LLM_MODEL"]
+    base, key, model = settings()
     body = {"model": model, "messages": messages, "temperature": temperature}
     if tools:
         body["tools"] = tools
@@ -35,7 +45,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None, temperature: flo
                                           "User-Agent": "halcyon-agent/1.0"})  # some edges (Groq/Cloudflare) block urllib's default UA
     for attempt in range(6):
         try:
-            with urllib.request.urlopen(req, timeout=float(os.environ.get("LLM_TIMEOUT", "120"))) as r:
+            with urllib.request.urlopen(req, timeout=float(os.environ.get("LLM_TIMEOUT", "600"))) as r:
                 data = json.loads(r.read())
             msg = data["choices"][0]["message"]
             msg.setdefault("content", None)

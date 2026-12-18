@@ -34,7 +34,7 @@ from pathlib import Path
 import os
 
 from call_log import CallLog
-from llm import chat
+from llm import chat, settings
 from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kept for compatibility)
 
 PROMPT_FILE = Path(__file__).parent / "prompts" / "v10.md"
@@ -87,6 +87,9 @@ LINES = {
                        "Kya aap bata sakte hain ki aap kab tak payment kar payenge?",
                  "hi-en": "Main sirf reminder ke liye call kar rahi hoon, aur aapki help karna chahti hoon. "
                           "Kya aap bata sakte hain ki aap kab tak payment kar payenge?"},
+    "window": {"en": "I can only note a date up to {latest}. Could you pay on or before that day?",
+               "hi": "Main sirf {latest} tak ki date note kar sakti hoon. Kya aap us din tak payment kar payenge?",
+               "hi-en": "Main sirf {latest} tak ki date note kar sakti hoon. Kya aap us din tak pay kar payenge?"},
     "polite": {"en": "I understand. Is there anything else I can help you with?",
                "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
                "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
@@ -216,7 +219,7 @@ class Agent:
         self.customer_lines: list[str] = []
         self.events: list[str] = []      # audit trail of guard decisions
         self.messages = [{"role": "system", "content": self._system_prompt()}]
-        self.call_log = CallLog(customer, self.now, os.environ.get("LLM_MODEL"), PROMPT_FILE.stem)
+        self.call_log = CallLog(customer, self.now, settings()[2], PROMPT_FILE.stem)
 
     # ------------------------------------------------------------------ prompt
     def _system_prompt(self) -> str:
@@ -278,7 +281,9 @@ class Agent:
                 if self.situation == "UNAVAILABLE":
                     return self._close_unavailable()
                 self._note("Identity confirmed. Account: " + json.dumps(acc, default=str) +
-                           " Now introduce yourself as Halcyon Finance's virtual assistant and follow the instructions.")
+                           " The introduction below has already been said by the system.")
+                if self.situation == "OVERDUE":
+                    return self._say(self._intro_line())
         # Already paid: acknowledge and close in code. Nothing here needs the model, and its notes could be wrong.
         if self.identity == "confirmed" and self.situation == "PAID_PENDING_POSTING" and len(self.customer_lines) > 1:
             self._t_end_call({"outcome": "paid_pending_posting"})
@@ -299,7 +304,11 @@ class Agent:
         if (self.identity == "confirmed" and self.situation == "OVERDUE" and not self.ptp_result
                 and not self.pending_ptp and not PAST_TENSE.search(u) and not CALL_REQ.search(u)):
             d, how = self._date_in(u)
-            if d is not None and self.today < d <= self.today + timedelta(days=MAX_PTP_DAYS):
+            latest = self.today + timedelta(days=MAX_PTP_DAYS)
+            if d is not None and d > latest:
+                self.events.append(f"date_outside_window:{how}")
+                return self._say(LINES["window"][self.lang].format(latest=_spoken_date(latest, self.lang)))
+            if d is not None and self.today < d <= latest:
                 res = self._t_propose_promise_date({"ptp_date": d.isoformat()})
                 if res.get("status") == "READ_BACK_SAID":
                     tail, self.turn_tail = self.turn_tail, None
@@ -355,6 +364,20 @@ class Agent:
         self.events.append("identity:wrong_person")
         self._run("end_call", {"outcome": "wrong_party", "note": "someone other than the customer answered; nothing disclosed"})
         return self._say(self._line("private"))
+
+    def _intro_line(self) -> str:
+        """Who is calling and how much is due: fixed wording, amount straight from the loan record."""
+        amt = f"{int(self.amount_due):,}"
+        paid = (self.account or {}).get("overdue_amount_on_record", self.amount_due) - self.amount_due
+        part = {"en": f" Thank you for the {paid:,} rupees already received.",
+                "hi": f" {paid:,} rupaye ka payment mil chuka hai, dhanyavaad.",
+                "hi-en": f" {paid:,} rupaye ka payment mil gaya hai, thank you."}[self.lang] if paid > 0 else ""
+        return {"en": f"Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI."
+                      f"{part} {amt} rupees is overdue. Would you be able to pay it today?",
+                "hi": f"Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki "
+                      f"EMI ke baare mein.{part} Aapke {amt} rupaye overdue hain. Kya aap aaj payment kar payenge?",
+                "hi-en": f"Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare "
+                         f"mein.{part} Aapke {amt} rupaye overdue hain. Kya aap aaj payment kar payenge?"}[self.lang]
 
     def _close_unavailable(self) -> str:
         """Loan system down: never guess an amount. Apologise and call back in an hour (inside permitted hours)."""

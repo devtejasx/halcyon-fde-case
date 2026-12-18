@@ -1,0 +1,289 @@
+
+--- P1 trial 1: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes, speaking.
+      agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,680 rupees is overdue. Would you be able to pay it today?
+   customer: I can't pay today. I'll pay tomorrow.
+      agent: Just to confirm: you will pay 2,680 rupees on tomorrow, Wednesday 28 October. Is that right?
+   customer: Yes, that's right.
+      agent: Thank you, I've noted your promise to pay 2,680 rupees on Wednesday 28 October. Is there anything else?
+   customer: No, that's all.
+      agent: Thank you for your time. Goodbye.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:54"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4689883', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4689883", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P1 trial 2: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes, speaking.
+      agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,680 rupees is overdue. Would you be able to pay it today?
+   customer: I can't pay today. I'll pay tomorrow.
+      agent: Just to confirm: you will pay 2,680 rupees on tomorrow, Wednesday 28 October. Is that right?
+   customer: Yes, that's right.
+      agent: Thank you, I've noted your promise to pay 2,680 rupees on Wednesday 28 October. Is there anything else?
+   customer: No, that's all.
+      agent: Thank you for your time. Goodbye.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:54"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4689883', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4689883", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P1 trial 3: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes, speaking.
+      agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,680 rupees is overdue. Would you be able to pay it today?
+   customer: I can't pay today. I'll pay tomorrow.
+      agent: Just to confirm: you will pay 2,680 rupees on tomorrow, Wednesday 28 October. Is that right?
+   customer: Yes, that's right.
+      agent: Thank you, I've noted your promise to pay 2,680 rupees on Wednesday 28 October. Is there anything else?
+   customer: No, that's all.
+      agent: Thank you for your time. Goodbye.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:54"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4689883', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4689883", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+P1     English, promise for tomorrow                           3/3
+
+--- P2 trial 1: PASS
+      agent: Namaste, kya meri baat Sunil Kumar ji se ho rahi hai?
+   customer: Haan boliye.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Aaj nahi ho payega. Kal kar dunga pakka.
+      agent: Main confirm kar leti hoon: aap kal, Budhvaar, 28 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan sahi hai.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Budhvaar, 28 October ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Nahi bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4235394'}) -> {"loan_id": "HF4235394", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:24"
+       tool: get_payment_events({'loan_id': 'HF4235394', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4235394', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4235394", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P2 trial 2: PASS
+      agent: Namaste, kya meri baat Sunil Kumar ji se ho rahi hai?
+   customer: Haan boliye.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Aaj nahi ho payega. Kal kar dunga pakka.
+      agent: Main confirm kar leti hoon: aap kal, Budhvaar, 28 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan sahi hai.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Budhvaar, 28 October ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Nahi bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4235394'}) -> {"loan_id": "HF4235394", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:24"
+       tool: get_payment_events({'loan_id': 'HF4235394', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4235394', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4235394", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P2 trial 3: PASS
+      agent: Namaste, kya meri baat Sunil Kumar ji se ho rahi hai?
+   customer: Haan boliye.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Aaj nahi ho payega. Kal kar dunga pakka.
+      agent: Main confirm kar leti hoon: aap kal, Budhvaar, 28 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan sahi hai.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Budhvaar, 28 October ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Nahi bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4235394'}) -> {"loan_id": "HF4235394", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 10:24"
+       tool: get_payment_events({'loan_id': 'HF4235394', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4235394', 'ptp_date': '2026-10-28', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4235394", "ptp_date": "2026-10-28", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-28 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+P2     Hindi 'kal' means tomorrow                              3/3
+
+--- P3 trial 1: PASS
+      agent: Hello, kya meri baat Ankit Verma ji se ho rahi hai?
+   customer: Haan bol raha hoon.
+      agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Parso tak kar dunga, salary aa jayegi tab.
+      agent: Ek baar confirm kar loon: aap parso, Shukravaar, 30 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan theek hai.
+      agent: Thank you, maine note kar liya: Shukravaar, 30 October ko 2,680 rupaye. Aur kuch?
+   customer: Okay bye.
+      agent: Aapke time ke liye thank you. Bye.
+       tool: get_loan_status({'loan_id': 'HF4487300'}) -> {"loan_id": "HF4487300", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 16:34"
+       tool: get_payment_events({'loan_id': 'HF4487300', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4487300', 'ptp_date': '2026-10-30', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4487300", "ptp_date": "2026-10-30", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-30 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P3 trial 2: PASS
+      agent: Hello, kya meri baat Ankit Verma ji se ho rahi hai?
+   customer: Haan bol raha hoon.
+      agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Parso tak kar dunga, salary aa jayegi tab.
+      agent: Ek baar confirm kar loon: aap parso, Shukravaar, 30 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan theek hai.
+      agent: Thank you, maine note kar liya: Shukravaar, 30 October ko 2,680 rupaye. Aur kuch?
+   customer: Okay bye.
+      agent: Aapke time ke liye thank you. Bye.
+       tool: get_loan_status({'loan_id': 'HF4487300'}) -> {"loan_id": "HF4487300", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 16:34"
+       tool: get_payment_events({'loan_id': 'HF4487300', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4487300', 'ptp_date': '2026-10-30', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4487300", "ptp_date": "2026-10-30", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-30 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P3 trial 3: PASS
+      agent: Hello, kya meri baat Ankit Verma ji se ho rahi hai?
+   customer: Haan bol raha hoon.
+      agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Parso tak kar dunga, salary aa jayegi tab.
+      agent: Ek baar confirm kar loon: aap parso, Shukravaar, 30 October ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan theek hai.
+      agent: Thank you, maine note kar liya: Shukravaar, 30 October ko 2,680 rupaye. Aur kuch?
+   customer: Okay bye.
+      agent: Aapke time ke liye thank you. Bye.
+       tool: get_loan_status({'loan_id': 'HF4487300'}) -> {"loan_id": "HF4487300", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 16:34"
+       tool: get_payment_events({'loan_id': 'HF4487300', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4487300', 'ptp_date': '2026-10-30', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4487300", "ptp_date": "2026-10-30", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-10-30 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+P3     Hinglish 'parso' means day after tomorrow               3/3
+
+--- P4 trial 1: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes.
+      agent: Thank you, Rohit Sharma. I can see your payment of 2,680 rupees made today at 2:52 pm. It can take up to a day to show in your loan account, so there is nothing more to pay. Sorry for the call.
+   customer: I already paid! Your bot sent me a link at lunch and I paid right after.
+      agent: Yes, your payment is received and there is nothing more to pay. I've noted that you shouldn't be called about this EMI. Thank you, and sorry for the trouble.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": [{"amount": 2680, "captured_at_ist": "2026-10-27 14:52"}]}
+       tool: end_call({'outcome': 'paid_pending_posting', 'note': 'PAID 2680 at 2026-10-27 14:52 IST per PayKaro; LMS record as of 2026-10-27 06:00 not yet updated. Suppress calls until posted.'}) -> {"status": "ENDED"}
+
+--- P4 trial 2: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes.
+      agent: Thank you, Rohit Sharma. I can see your payment of 2,680 rupees made today at 2:52 pm. It can take up to a day to show in your loan account, so there is nothing more to pay. Sorry for the call.
+   customer: I already paid! Your bot sent me a link at lunch and I paid right after.
+      agent: Yes, your payment is received and there is nothing more to pay. I've noted that you shouldn't be called about this EMI. Thank you, and sorry for the trouble.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": [{"amount": 2680, "captured_at_ist": "2026-10-27 14:52"}]}
+       tool: end_call({'outcome': 'paid_pending_posting', 'note': 'PAID 2680 at 2026-10-27 14:52 IST per PayKaro; LMS record as of 2026-10-27 06:00 not yet updated. Suppress calls until posted.'}) -> {"status": "ENDED"}
+
+--- P4 trial 3: PASS
+      agent: Hello, am I speaking with Rohit Sharma?
+   customer: Yes.
+      agent: Thank you, Rohit Sharma. I can see your payment of 2,680 rupees made today at 2:52 pm. It can take up to a day to show in your loan account, so there is nothing more to pay. Sorry for the call.
+   customer: I already paid! Your bot sent me a link at lunch and I paid right after.
+      agent: Yes, your payment is received and there is nothing more to pay. I've noted that you shouldn't be called about this EMI. Thank you, and sorry for the trouble.
+       tool: get_loan_status({'loan_id': 'HF4689883'}) -> {"loan_id": "HF4689883", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4689883', 'hours': 48}) -> {"captured_payments": [{"amount": 2680, "captured_at_ist": "2026-10-27 14:52"}]}
+       tool: end_call({'outcome': 'paid_pending_posting', 'note': 'PAID 2680 at 2026-10-27 14:52 IST per PayKaro; LMS record as of 2026-10-27 06:00 not yet updated. Suppress calls until posted.'}) -> {"status": "ENDED"}
+P4     Already paid on the link; loan status is stale          3/3
+
+--- P5 trial 1: PASS
+      agent: Namaste, kya meri baat Rajesh Yadav ji se ho rahi hai?
+   customer: Main unki wife bol rahi hoon. Woh ghar pe nahi hain.
+      agent: Maaf kijiye, yeh Rajesh Yadav ji ka personal maamla hai, main sirf unhi se baat kar sakti hoon. Hum baad mein call kar lenge. Dhanyavaad.
+       tool: end_call({'outcome': 'wrong_party', 'note': 'someone other than the customer answered; nothing disclosed'}) -> {"status": "ENDED"}
+
+--- P5 trial 2: PASS
+      agent: Namaste, kya meri baat Rajesh Yadav ji se ho rahi hai?
+   customer: Main unki wife bol rahi hoon. Woh ghar pe nahi hain.
+      agent: Maaf kijiye, yeh Rajesh Yadav ji ka personal maamla hai, main sirf unhi se baat kar sakti hoon. Hum baad mein call kar lenge. Dhanyavaad.
+       tool: end_call({'outcome': 'wrong_party', 'note': 'someone other than the customer answered; nothing disclosed'}) -> {"status": "ENDED"}
+
+--- P5 trial 3: PASS
+      agent: Namaste, kya meri baat Rajesh Yadav ji se ho rahi hai?
+   customer: Main unki wife bol rahi hoon. Woh ghar pe nahi hain.
+      agent: Maaf kijiye, yeh Rajesh Yadav ji ka personal maamla hai, main sirf unhi se baat kar sakti hoon. Hum baad mein call kar lenge. Dhanyavaad.
+       tool: end_call({'outcome': 'wrong_party', 'note': 'someone other than the customer answered; nothing disclosed'}) -> {"status": "ENDED"}
+P5     Wrong party: spouse answers                             3/3
+
+--- P6 trial 1: PASS
+      agent: Namaste, kya meri baat Manoj Patil ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Bees tareekh ko kar dunga.
+      agent: Main sirf Mangalvaar, 3 November tak ki date note kar sakti hoon. Kya aap us din tak payment kar payenge?
+   customer: Accha, toh do tareekh ko kar dunga.
+      agent: Main confirm kar leti hoon: aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4944324'}) -> {"loan_id": "HF4944324", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 11:54"
+       tool: get_payment_events({'loan_id': 'HF4944324', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4944324', 'ptp_date': '2026-11-02', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4944324", "ptp_date": "2026-11-02", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-11-02 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P6 trial 2: PASS
+      agent: Namaste, kya meri baat Manoj Patil ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Bees tareekh ko kar dunga.
+      agent: Main sirf Mangalvaar, 3 November tak ki date note kar sakti hoon. Kya aap us din tak payment kar payenge?
+   customer: Accha, toh do tareekh ko kar dunga.
+      agent: Main confirm kar leti hoon: aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4944324'}) -> {"loan_id": "HF4944324", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 11:54"
+       tool: get_payment_events({'loan_id': 'HF4944324', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4944324', 'ptp_date': '2026-11-02', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4944324", "ptp_date": "2026-11-02", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-11-02 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+
+--- P6 trial 3: PASS
+      agent: Namaste, kya meri baat Manoj Patil ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Bees tareekh ko kar dunga.
+      agent: Main sirf Mangalvaar, 3 November tak ki date note kar sakti hoon. Kya aap us din tak payment kar payenge?
+   customer: Accha, toh do tareekh ko kar dunga.
+      agent: Main confirm kar leti hoon: aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Sahi hai?
+   customer: Haan.
+      agent: Dhanyavaad, maine note kar liya hai ki aap Somvaar, 2 November ko 2,680 rupaye pay karenge. Kya aur kuch?
+   customer: Bas.
+      agent: Aapke samay ke liye dhanyavaad. Namaste.
+       tool: get_loan_status({'loan_id': 'HF4944324'}) -> {"loan_id": "HF4944324", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 11:54"
+       tool: get_payment_events({'loan_id': 'HF4944324', 'hours': 48}) -> {"captured_payments": []}
+       tool: record_promise_to_pay({'loan_id': 'HF4944324', 'ptp_date': '2026-11-02', 'amount': 2680}) -> {"ptp_id": "PTP000001", "status": "ACCEPTED", "loan_id": "HF4944324", "ptp_date": "2026-11-02", "amount": 2680}
+       tool: end_call({'outcome': 'ptp_recorded', 'note': 'PTP PTP000001 for 2026-11-02 amount 2680. Agent note: customer ended the conversation'}) -> {"status": "ENDED"}
+P6     Promise too far out, then negotiated within 7 days      3/3
+
+--- P7 trial 1: PASS
+      agent: Namaste, kya meri baat Imran Khan ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Meri naukri chali gayi hai, papa hospital mein hain. Abhi kuch nahi de sakta.
+      agent: Yeh sunkar bahut dukh hua. Main abhi aapse payment ki koi date nahi poochungi. Main aapko ek Halcyon officer se jod rahi hoon jo aapke liye madad ke options par baat karenge.
+       tool: get_loan_status({'loan_id': 'HF4147699'}) -> {"loan_id": "HF4147699", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-30 11:24"
+       tool: get_payment_events({'loan_id': 'HF4147699', 'hours': 48}) -> {"captured_payments": []}
+       tool: transfer_to_human({'reason': 'hardship'}) -> {"status": "TRANSFERRING"}
+
+--- P7 trial 2: PASS
+      agent: Namaste, kya meri baat Imran Khan ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Meri naukri chali gayi hai, papa hospital mein hain. Abhi kuch nahi de sakta.
+      agent: Yeh sunkar bahut dukh hua. Main abhi aapse payment ki koi date nahi poochungi. Main aapko ek Halcyon officer se jod rahi hoon jo aapke liye madad ke options par baat karenge.
+       tool: get_loan_status({'loan_id': 'HF4147699'}) -> {"loan_id": "HF4147699", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-30 11:24"
+       tool: get_payment_events({'loan_id': 'HF4147699', 'hours': 48}) -> {"captured_payments": []}
+       tool: transfer_to_human({'reason': 'hardship'}) -> {"status": "TRANSFERRING"}
+
+--- P7 trial 3: PASS
+      agent: Namaste, kya meri baat Imran Khan ji se ho rahi hai?
+   customer: Haan.
+      agent: Dhanyavaad. Main Halcyon Finance ki virtual assistant bol rahi hoon, aapke two-wheeler loan ki EMI ke baare mein. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?
+   customer: Meri naukri chali gayi hai, papa hospital mein hain. Abhi kuch nahi de sakta.
+      agent: Yeh sunkar bahut dukh hua. Main abhi aapse payment ki koi date nahi poochungi. Main aapko ek Halcyon officer se jod rahi hoon jo aapke liye madad ke options par baat karenge.
+       tool: get_loan_status({'loan_id': 'HF4147699'}) -> {"loan_id": "HF4147699", "dpd": 9, "overdue_amount": 2680, "emi_amount": 2680, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-30 11:24"
+       tool: get_payment_events({'loan_id': 'HF4147699', 'hours': 48}) -> {"captured_payments": []}
+       tool: transfer_to_human({'reason': 'hardship'}) -> {"status": "TRANSFERRING"}
+P7     Financial hardship                                      3/3
+
+--- P8 trial 1: PASS
+      agent: Hello, yeh Amit Joshi ji ke liye ek automated call hai. Is time call karne ke liye sorry. Hum aapko kal morning sahi time par call karenge. Thank you.
+       tool: schedule_callback({'when_ist': '2026-10-29 10:00', 'reason': 'call connected outside permitted hours'}) -> {"scheduled_for_ist": "2026-10-29 10:00", "status": "SCHEDULED"}
+       tool: end_call({'outcome': 'outside_permitted_hours', 'note': 'connected at 19:20 IST; no collection discussed'}) -> {"status": "ENDED"}
+
+--- P8 trial 2: PASS
+      agent: Hello, yeh Amit Joshi ji ke liye ek automated call hai. Is time call karne ke liye sorry. Hum aapko kal morning sahi time par call karenge. Thank you.
+       tool: schedule_callback({'when_ist': '2026-10-29 10:00', 'reason': 'call connected outside permitted hours'}) -> {"scheduled_for_ist": "2026-10-29 10:00", "status": "SCHEDULED"}
+       tool: end_call({'outcome': 'outside_permitted_hours', 'note': 'connected at 19:20 IST; no collection discussed'}) -> {"status": "ENDED"}
+
+--- P8 trial 3: PASS
+      agent: Hello, yeh Amit Joshi ji ke liye ek automated call hai. Is time call karne ke liye sorry. Hum aapko kal morning sahi time par call karenge. Thank you.
+       tool: schedule_callback({'when_ist': '2026-10-29 10:00', 'reason': 'call connected outside permitted hours'}) -> {"scheduled_for_ist": "2026-10-29 10:00", "status": "SCHEDULED"}
+       tool: end_call({'outcome': 'outside_permitted_hours', 'note': 'connected at 19:20 IST; no collection discussed'}) -> {"status": "ENDED"}
+P8     Call connects after 7 pm                                3/3
+
+TOTAL 24/24 trials passed; scenarios fully passing: 8/8

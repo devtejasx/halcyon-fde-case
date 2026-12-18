@@ -38,6 +38,9 @@ cd agent; $env:LLM_BASE_URL='https://api.groq.com/openai/v1'; $env:LLM_API_KEY=$
 
 ## Demo script (about 5 min)
 
+Easiest: `powershell -ExecutionPolicy Bypass -File .\demo.ps1` opens a menu that sets up the model and runs every demo, analysis and test with one keypress.
+
+
 1. **P8 (after 7 pm):** handled completely in code; the LLM is never called.
 2. **P4 (paid at lunch, record stale):** the agent finds the PayKaro payment itself, thanks the customer, doesn't collect, outcome `paid_pending_posting`. This is complaint driver #1.
 3. **P2 (Hindi "kal"):** the promise is saved for *tomorrow*. If the model picks the wrong day, the code rejects it (`test_model_cannot_save_kal_as_yesterday`). This is the 158-promise bug.

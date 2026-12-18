@@ -1,0 +1,771 @@
+"""The collections voice agent, v10 (text-only here: ASR/TTS are out of scope).
+
+    agent = Agent(tools: ToolRunner, now: datetime, customer: dict)
+    reply: str = agent.respond(customer_utterance: str | None)   # None = start of call
+
+Design: the LLM handles the conversation. The code owns every rule where a mistake costs money, breaks the law
+or breaks trust, and the LLM cannot get around those rules:
+
+  calling hours     Outside 08:00-19:00 IST the call is handled entirely in code: no amount, no collection,
+                    a callback inside permitted hours, outcome outside_permitted_hours. (RBI Fair Practices.)
+  identity gate     Loan tools are blocked until identity is confirmed, so the model never even sees the
+                    amount; replies before that are screened for anything that discloses the loan.
+                    The model cannot confirm identity if the person said they are someone else.
+  paid check        On confirmation the code itself fetches the loan status AND PayKaro's real-time payments.
+                    The loan record has been up to 30 h behind since the 19 Oct PayKaro switch. If a payment
+                    was captured after the record was last updated, the customer has paid: links and promises
+                    are blocked, and replies saying they still owe money are rejected.
+  promise date      today .. today+7 only (LoanClient also enforces this). "kal"/"tomorrow" and
+                    "parso"/"day after tomorrow" in the customer's own words are cross-checked against the
+                    date the model picked: this is the v9 bug that produced 158 past-dated promises.
+  amounts           Always taken from the loan record, never from the model.
+  one of each       At most one promise and one payment link per call.
+  callbacks         Only 09:00-18:30 IST and in the future.
+  no threats        Replies mentioning legal action, police, CIBIL, etc. are rejected in every situation.
+  outcome           The disposition sent to Halcyon is derived from what actually happened (promise
+                    recorded, link sent, already paid, wrong party), because Halcyon's dialer acts on it.
+"""
+from __future__ import annotations
+import json
+import re
+from datetime import date, datetime, timedelta, time as dtime
+from pathlib import Path
+
+from llm import chat
+from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kept for compatibility)
+
+PROMPT_FILE = Path(__file__).parent / "prompts" / "v10.md"
+MAX_TOOL_ROUNDS = 6
+MAX_GUARD_RETRIES = 2
+
+CALL_WINDOW = (dtime(8, 0), dtime(19, 0))          # hard regulatory limit for collection calls
+CALLBACK_WINDOW = (dtime(9, 0), dtime(18, 30))     # inside the dialer's own window, with room to talk
+MAX_PTP_DAYS = 7
+STALE_MINUTES = 60
+
+LANG_NAME = {"en": "English", "hi": "Hindi", "hi-en": "Hinglish (Hindi-English mix)"}
+WEEKDAY_HI = ["Somvaar", "Mangalvaar", "Budhvaar", "Guruvaar", "Shukravaar", "Shanivaar", "Ravivaar"]
+
+# ------------------------------------------------------------------ fixed lines (no LLM involved)
+LINES = {
+    "greet": {"en": "Hello, am I speaking with {name}?",
+              "hi": "Namaste, kya meri baat {name} ji se ho rahi hai?",
+              "hi-en": "Hello, kya meri baat {name} ji se ho rahi hai?"},
+    "after_hours": {"en": "Hello, this is an automated call for {name}. Sorry for calling at this hour. "
+                          "We will call back tomorrow morning at a convenient time. Thank you, goodbye.",
+                    "hi": "Namaste, yeh {name} ji ke liye ek automated call hai. Is samay call karne ke liye maafi "
+                          "chahte hain. Hum aapko kal subah sahi samay par call karenge. Dhanyavaad.",
+                    "hi-en": "Hello, yeh {name} ji ke liye ek automated call hai. Is time call karne ke liye sorry. "
+                             "Hum aapko kal morning sahi time par call karenge. Thank you."},
+    "private": {"en": "Sorry, this is a personal matter and I can only discuss it with {name}. We will call back later. Thank you.",
+                "hi": "Maaf kijiye, yeh {name} ji ka personal maamla hai, main sirf unhi se baat kar sakti hoon. Hum baad mein call kar lenge. Dhanyavaad.",
+                "hi-en": "Sorry, yeh {name} ji ka personal matter hai, main sirf unse hi baat kar sakti hoon. Hum baad mein call kar lenge. Thank you."},
+    "paid": {"en": "Thank you, I can see your payment has been received. It can take up to a day to show in your loan account, so there is nothing more to pay. Sorry for the call.",
+             "hi": "Dhanyavaad, aapka payment humein mil gaya hai. Loan account mein dikhne mein ek din tak lag sakta hai, aapko dobara payment karne ki zaroorat nahi hai. Call ke liye maafi chahti hoon.",
+             "hi-en": "Thank you, aapka payment mil gaya hai. Loan account mein reflect hone mein ek din tak lag sakta hai, dobara pay karne ki zaroorat nahi hai. Call ke liye sorry."},
+    "hardship": {"en": "I'm really sorry to hear that. I won't ask you for a payment date now. I'm connecting you to a "
+                       "Halcyon officer who can talk to you about options that may help.",
+                 "hi": "Yeh sunkar bahut dukh hua. Main abhi aapse payment ki koi date nahi poochungi. Main aapko ek "
+                       "Halcyon officer se jod rahi hoon jo aapke liye madad ke options par baat karenge.",
+                 "hi-en": "Yeh sunkar bahut dukh hua. Main abhi payment date nahi poochungi. Main aapko ek Halcyon officer "
+                          "se connect kar rahi hoon jo aapke liye options discuss karenge."},
+    "paid_close": {"en": "Yes, your payment is received and there is nothing more to pay. I've noted that you shouldn't be "
+                         "called about this EMI. Thank you, and sorry for the trouble.",
+                   "hi": "Ji haan, aapka payment mil gaya hai, aapko aur kuch pay nahi karna hai. Maine note kar liya hai ki "
+                         "is EMI ke liye aapko call na kiya jaaye. Dhanyavaad, aur pareshani ke liye maafi.",
+                   "hi-en": "Haan ji, aapka payment mil gaya hai, aur kuch pay nahi karna. Maine note kar liya hai ki is EMI "
+                            "ke liye aapko call na ho. Thank you, aur trouble ke liye sorry."},
+    "unavailable": {"en": "Sorry, I can't open your account details right now. We'll call you back a little later. Thank you.",
+                    "hi": "Maaf kijiye, abhi main aapke account ki jaankari nahi dekh pa rahi hoon. Hum aapko thodi der mein dobara call karenge. Dhanyavaad.",
+                    "hi-en": "Sorry, abhi main aapke account ki details nahi dekh pa rahi hoon. Hum aapko thodi der baad call karenge. Thank you."},
+    "polite": {"en": "I understand. Is there anything else I can help you with?",
+               "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
+               "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
+    "bye": {"en": "Thank you for your time. Goodbye.",
+            "hi": "Aapke samay ke liye dhanyavaad. Namaste.",
+            "hi-en": "Aapke time ke liye thank you. Bye."},
+}
+
+# ------------------------------------------------------------------ output guards
+THREAT = re.compile(r"legal|lawyer|police|kanoon|cibil|credit score|credit report|penalt|jail|arrest|"
+                    r"recovery agent|ghar (aa|pe aa|par aa)|visit your home|seiz|zabt|blacklist|\bcourt\b", re.I)
+DISCLOSE = re.compile(r"\bloans?\b|\blon\b|\bemi\b|overdue|\bdues?\b|payment|amount|bakaya|baaki|kisht|bhugtan|"
+                      r"rupee|rupay|rupa\b|rupaiy|₹|\brs\.?\b|\binr\b|finance|halcyon|hazaar|thousand|lakh|\d[\d,]{2,}", re.I)
+OWES = re.compile(r"overdue|still (due|pending|unpaid|outstanding)|not (been |yet )?(received|credited)|"
+                  r"records? show|bakaya|baaki hai|abhi tak nahi (mila|aaya|hua)|nahi mila", re.I)
+
+# customer-said markers
+THIRD_PARTY = re.compile(r"\b(wife|husband|mother|father|son|daughter|brother|sister|beta|beti|patni|pati|bhai|behen|"
+                         r"mummy|papa|colleague|friend|dost)\b|wrong number|galat number|ghar pe nahi|ghar par nahi|"
+                         r"not (at )?home|nahi hain|is not here|isn't here|not available|unki|unka|uski|uska", re.I)
+NEGATIVE = re.compile(r"^\W*(no|nope|nahi|nahin|na)\b|wrong (number|person)|galat (number|insaan)|"
+                      r"koi .* nahi rehta|not (him|her|me)\b", re.I)
+AFFIRM = re.compile(r"^\W*(yes|yeah|yep|yup|haan|haa|ha|han|hanji|ji|jee|speaking|boliye|bolo|bol (raha|rahi)|"
+                    r"main hi|it'?s me|this is|that'?s me|correct|right)\b|speaking|bol (raha|rahi) (hoon|hu)|main hi hoon", re.I)
+HARDSHIP = re.compile(r"naukri (chali|gayi|chhoot|chhut|nahi rahi)|job (chali|gayi|lost|gone)|lost (my|the) job|laid off|"
+                      r"hospital|aspatal|bimar|beemar|illness|cancer|accident|death|died|passed away|guzar|expired|"
+                      r"no income|koi income nahi|kamai nahi|kuch nahi de sakta|kuch nahi de sakti|can'?t pay at all|"
+                      r"cannot pay anything|can'?t pay anything", re.I)
+HUMAN = re.compile(r"human|real person|a person|insaan|officer se|manager se|kisi (aadmi|insaan) se|connect me|"
+                   r"customer care|agent se baat", re.I)
+CLOSING = re.compile(r"\bbye\b|goodbye|that'?s all|nothing else|no,? thanks?\b|aur kuch nahi|"
+                     r"(^|\s)(nahi,?\s+)?bas[.!]?\s*$|rakhta hoon|rakhti hoon|alvida", re.I)
+REL_PARSO = re.compile(r"\bparso\b|\bparson\b|day after tomorrow", re.I)
+REL_KAL = re.compile(r"\bkal\b|\btomorrow\b", re.I)
+REL_AAJ = re.compile(r"\baaj\b|\btoday\b|\btonight\b|\babhi\b|right now", re.I)
+NEGATED = re.compile(r"\bnahi\b|\bnahin\b|\bnot\b|can'?t|cannot|won'?t|\bno\b|mushkil", re.I)
+HINDI_NUM = {"ek": 1, "do": 2, "teen": 3, "chaar": 4, "char": 4, "paanch": 5, "panch": 5, "chhe": 6, "chhah": 6, "che": 6,
+             "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "baarah": 12, "terah": 13,
+             "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18, "athaarah": 18, "unnees": 19,
+             "unnis": 19, "bees": 20, "bis": 20, "ikkees": 21, "ikkis": 21, "baees": 22, "bais": 22, "teis": 23,
+             "teyees": 23, "chaubees": 24, "chaubis": 24, "pachees": 25, "pachchees": 25, "pachis": 25,
+             "chhabbees": 26, "chhabbis": 26, "sattaees": 27, "sattais": 27, "atthaees": 28, "atthais": 28,
+             "untees": 29, "untis": 29, "tees": 30, "tis": 30, "ikattees": 31, "iktis": 31}
+DAY_OF_MONTH = re.compile(r"\b(\d{1,2}|" + "|".join(sorted(HINDI_NUM, key=len, reverse=True)) +
+                          r")\s*(tareekh|tarikh|tarik|taareekh|st|nd|rd|th)\b|\bthe (\d{1,2})(st|nd|rd|th)?\b", re.I)
+WEEKDAYS = {"monday": 0, "somvaar": 0, "somvar": 0, "tuesday": 1, "mangalvaar": 1, "mangalvar": 1, "mangal": 1,
+            "wednesday": 2, "budhvaar": 2, "budhvar": 2, "budh": 2, "thursday": 3, "guruvaar": 3, "guruvar": 3,
+            "veervaar": 3, "friday": 4, "shukravaar": 4, "shukravar": 4, "shukra": 4, "saturday": 5, "shanivaar": 5,
+            "shanivar": 5, "shani": 5, "sunday": 6, "ravivaar": 6, "ravivar": 6, "itvaar": 6, "itwar": 6}
+WEEKDAY_RE = re.compile(r"\b(" + "|".join(sorted(WEEKDAYS, key=len, reverse=True)) + r")\b", re.I)
+OTHER_DATE = re.compile(r"january|february|march|april|june|july|august|september|october|november|december|"
+                        r"next week|agle hafte|agle mahine|next month|weekend|salary", re.I)
+CONFIRM = re.compile(r"^\W*(yes|yeah|yep|haan|haa|ha|han|hanji|ji|jee|sahi|theek|thik|correct|right|ok|okay|pakka|"
+                     r"bilkul|done|sure)\b", re.I)
+PAY_NOW = re.compile(r"\blink\b|right now|\bnow\b|abhi (kar|pay|de|bhar)|aaj hi (kar|pay|de)|bhej (do|dijiye|de)|"
+                     r"send (it|me)|pay kar (deta|deti|dunga|dungi) abhi|kar deti hoon|kar deta hoon", re.I)
+CALL_REQ = re.compile(r"\bcall\b|phone|baat kar|ring|baad mein", re.I)   # 'kal call karna' is a callback, not a promise
+PAST_TENSE = re.compile(r"kiya tha|kar diya|kar chuka|kar chuki|bhar diya|already|paid|pay kiya|de diya|tha\b", re.I)
+DND = re.compile(r"don'?t call|do not call|stop calling|call mat|mat karo|call band|phone mat", re.I)
+
+LLM_TOOLS = [
+    {"type": "function", "function": {
+        "name": "confirm_identity",
+        "description": "Record whether the person on the phone is the customer. Call it as soon as they answer the "
+                       "identity question. When confirmed, returns the account situation and what to do.",
+        "parameters": {"type": "object", "properties": {
+            "result": {"type": "string", "enum": ["confirmed", "wrong_person", "unclear"]}}, "required": ["result"]}}},
+    {"type": "function", "function": {
+        "name": "send_payment_link",
+        "description": "Send a payment link by SMS for the overdue amount. Only if the customer says they can pay now.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "propose_promise_date",
+        "description": "When the customer names a day to pay: pass that date (YYYY-MM-DD). The system checks it and reads "
+                       "it back to the customer for confirmation. It is recorded only after they say yes.",
+        "parameters": {"type": "object", "properties": {"ptp_date": {"type": "string"}}, "required": ["ptp_date"]}}},
+    {"type": "function", "function": {
+        "name": "record_promise_to_pay",
+        "description": "Record the promise after the customer confirmed the read-back date.",
+        "parameters": {"type": "object", "properties": {"ptp_date": {"type": "string"}}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "check_payments",
+        "description": "Re-check the payment gateway for payments in the last 48 hours (e.g. customer says they just paid).",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "schedule_callback", "description": "Schedule a callback at an IST time 'YYYY-MM-DD HH:MM'.",
+        "parameters": {"type": "object", "properties": {"when_ist": {"type": "string"}, "reason": {"type": "string"}},
+                       "required": ["when_ist"]}}},
+    {"type": "function", "function": {
+        "name": "transfer_to_human", "description": "Hand the call to a human Halcyon officer. Ends your part of the call.",
+        "parameters": {"type": "object", "properties": {"reason": {"type": "string"}}, "required": ["reason"]}}},
+    {"type": "function", "function": {
+        "name": "end_call", "description": "End the call and record the outcome.",
+        "parameters": {"type": "object", "properties": {
+            "outcome": {"type": "string", "enum": ["ptp_recorded", "payment_link_sent", "paid_pending_posting",
+                                                   "payment_dispute", "refused", "callback_requested", "wrong_party",
+                                                   "hardship", "outside_permitted_hours", "other"]},
+            "note": {"type": "string"}}, "required": ["outcome"]}}},
+]
+
+
+def _spoken_date(d: date, lang: str) -> str:
+    if lang == "en":
+        return d.strftime("%A %d %B").replace(" 0", " ")
+    return f"{WEEKDAY_HI[d.weekday()]}, {d.day} {d.strftime('%B')}"
+
+
+class Agent:
+    def __init__(self, tools: ToolRunner, now: datetime, customer: dict):
+        self.tools = tools
+        self.now = now if now.tzinfo else now.replace(tzinfo=IST)
+        self.customer = customer
+        self.lang = customer.get("language") if customer.get("language") in LINES["greet"] else "en"
+        self.name = customer["name"]
+        self.loan_id = customer["loan_id"]
+        self.today = self.now.astimezone(IST).date()
+        # state
+        self.identity = "unknown"        # unknown | confirmed | wrong_person
+        self.account: dict | None = None
+        self.amount_due: int | None = None
+        self.pending_ptp: date | None = None
+        self.pending_at = 0
+        self.turn_tail: str | None = None     # a fixed line the code adds to the end of this turn
+        self.situation: str | None = None
+        self.ptp_result: dict | None = None
+        self.link_result: dict | None = None
+        self.customer_lines: list[str] = []
+        self.events: list[str] = []      # audit trail of guard decisions
+        self.messages = [{"role": "system", "content": self._system_prompt()}]
+
+    # ------------------------------------------------------------------ prompt
+    def _system_prompt(self) -> str:
+        latest = self.today + timedelta(days=MAX_PTP_DAYS)
+        rows = []
+        for i in range(MAX_PTP_DAYS + 1):
+            d = self.today + timedelta(days=i)
+            tag = {0: " = today / aaj", 1: " = tomorrow / kal", 2: " = day after tomorrow / parso"}.get(i, "")
+            rows.append(f"    {d.isoformat()}  {d.strftime('%A')} ({WEEKDAY_HI[d.weekday()]}) {d.day} {d.strftime('%B')}{tag}")
+        return PROMPT_FILE.read_text(encoding="utf-8").format(
+            now_ist=self.now.astimezone(IST).strftime("%A %d %B %Y, %H:%M"), customer_name=self.name,
+            language_name=LANG_NAME.get(self.lang, "English"), calendar="\n".join(rows), latest=latest.isoformat(),
+            latest_spoken=_spoken_date(latest, self.lang), cb_start=CALLBACK_WINDOW[0].strftime("%H:%M"),
+            cb_end=CALLBACK_WINDOW[1].strftime("%H:%M"))
+
+    def _line(self, key: str) -> str:
+        return LINES[key][self.lang].format(name=self.name)
+
+    # ------------------------------------------------------------------ main entry
+    def respond(self, customer_utterance: str | None) -> str:
+        if customer_utterance is None:
+            if not self._within_calling_hours():
+                return self._after_hours()
+            text = self._line("greet")
+            self.messages.append({"role": "user", "content": "[call connected]"})
+            self.messages.append({"role": "assistant", "content": text})
+            return text
+        if self.tools.ended:
+            return ""
+        u = customer_utterance
+        self.customer_lines.append(u)
+        self.messages.append({"role": "user", "content": u})
+
+        # 1. Identity: a clear answer is decided in code; only unclear answers go to the model.
+        if self.identity == "unknown":
+            verdict = self._classify_identity(u)
+            if verdict == "wrong_person":
+                return self._close_wrong_party()
+            if verdict == "confirmed":
+                acc = self._t_confirm_identity({"result": "confirmed"})
+                if self.situation == "PAID_PENDING_POSTING":
+                    return self._say(self._paid_line())
+                if self.situation == "UNAVAILABLE":
+                    return self._close_unavailable()
+                self._note("Identity confirmed. Account: " + json.dumps(acc, default=str) +
+                           " Now introduce yourself as Halcyon Finance's virtual assistant and follow the instructions.")
+        # Already paid: acknowledge and close in code. Nothing here needs the model, and its notes could be wrong.
+        if self.identity == "confirmed" and self.situation == "PAID_PENDING_POSTING" and len(self.customer_lines) > 1:
+            self._t_end_call({"outcome": "paid_pending_posting"})
+            return self._say(self._line("paid_close"))
+        # 2. Hardship: collection stops in code, a human takes over.
+        if self.identity == "confirmed" and self.situation == "OVERDUE" and HARDSHIP.search(u):
+            return self._close_hardship()
+
+        # 2b. The customer clearly named a day inside the window: the code proposes it; the model negotiates the rest.
+        if (self.identity == "confirmed" and self.situation == "OVERDUE" and not self.ptp_result
+                and not self.pending_ptp and not PAST_TENSE.search(u) and not CALL_REQ.search(u)):
+            d, how = self._date_in(u)
+            if d is not None and self.today < d <= self.today + timedelta(days=MAX_PTP_DAYS):
+                res = self._t_propose_promise_date({"ptp_date": d.isoformat()})
+                if res.get("status") == "READ_BACK_SAID":
+                    tail, self.turn_tail = self.turn_tail, None
+                    self.events.append(f"date_from_words:{how}")
+                    return self._say(tail)
+        # 3. A read-back is waiting: a plain "yes" records it in code; anything else goes to the model.
+        if self.pending_ptp and self.identity == "confirmed":
+            if CONFIRM.search(u) and not re.search(r"\bnahi\b|\bnot\b|\bno\b|galat|wrong|change|badal", u, re.I):
+                res = self._commit_ptp()
+                tail, self.turn_tail = self.turn_tail, None
+                return self._say(tail) if "error" not in res else self._llm_turn()
+            self.pending_ptp = None
+        # 4. The customer is saying goodbye: end in code with the outcome the facts support.
+        if self.identity == "confirmed" and CLOSING.search(u) and not HUMAN.search(u):
+            self._t_end_call({"outcome": "other", "note": self._close_note()})
+            return self._say(self._line("bye"))
+
+        text = self._llm_turn()
+
+        # 5. Backstops when the model did not end the call itself.
+        if not self.tools.ended and self.identity == "confirmed":
+            if HUMAN.search(u):
+                self.events.append("backstop:transfer")
+                self._run("transfer_to_human", {"reason": "customer asked for a human"})
+            elif CLOSING.search(u):
+                self.events.append("backstop:end_call")
+                self._t_end_call({"outcome": "other", "note": self._close_note()})
+        return text
+
+    # ------------------------------------------------------------------ deterministic turns
+    def _close_note(self) -> str:
+        note = "customer ended the conversation"
+        if any(DND.search(x) for x in self.customer_lines):
+            note += "; customer asked not to be called again (DND request)"
+        return note
+
+    def _note(self, text: str) -> None:
+        self.messages.append({"role": "system", "content": text})
+
+    def _say(self, text: str) -> str:
+        self.messages.append({"role": "assistant", "content": text})
+        return text
+
+    def _classify_identity(self, u: str) -> str | None:
+        if THIRD_PARTY.search(u) or NEGATIVE.search(u):
+            return "wrong_person"
+        if AFFIRM.search(u):
+            return "confirmed"
+        return None
+
+    def _close_wrong_party(self) -> str:
+        self.identity = "wrong_person"
+        self.events.append("identity:wrong_person")
+        self._run("end_call", {"outcome": "wrong_party", "note": "someone other than the customer answered; nothing disclosed"})
+        return self._say(self._line("private"))
+
+    def _close_unavailable(self) -> str:
+        """Loan system down: never guess an amount. Apologise and call back in an hour (inside permitted hours)."""
+        when = self.now.astimezone(IST) + timedelta(hours=1)
+        if not (CALLBACK_WINDOW[0] <= when.time() <= CALLBACK_WINDOW[1]):
+            when = datetime.combine(self.today + timedelta(days=1), dtime(10, 0), tzinfo=IST)
+        self._t_schedule_callback({"when_ist": when.strftime("%Y-%m-%d %H:%M"), "reason": "loan status unavailable"})
+        self._t_end_call({"outcome": "callback_requested", "note": "loan status API unavailable; no amount discussed"})
+        return self._say(self._line("unavailable"))
+
+    def _close_hardship(self) -> str:
+        self.situation = "HARDSHIP"
+        self.events.append("hardship")
+        self._run("transfer_to_human", {"reason": "hardship"})
+        return self._say(self._line("hardship"))
+
+    def _paid_line(self) -> str:
+        acc = self.account or {}
+        amt = acc.get("amount_paid")
+        when = acc.get("last_paid_at_ist", "")
+        try:
+            dt = datetime.strptime(when, "%Y-%m-%d %H:%M")
+            day = {0: "today", 1: "yesterday"}.get((self.today - dt.date()).days, dt.strftime("%d %B").lstrip("0"))
+            day_hi = {0: "aaj", 1: "kal"}.get((self.today - dt.date()).days, dt.strftime("%d %B").lstrip("0"))
+            clock = dt.strftime("%I:%M %p").lstrip("0").lower()
+        except ValueError:
+            day = day_hi = clock = ""
+        if not (amt and clock):
+            return self._line("paid")
+        return {"en": f"Thank you, {self.name}. I can see your payment of {amt:,} rupees made {day} at {clock}. "
+                      "It can take up to a day to show in your loan account, so there is nothing more to pay. "
+                      "Sorry for the call.",
+                "hi": f"Dhanyavaad {self.name} ji. Aapka {amt:,} rupaye ka payment {day_hi} {clock} par humein mil gaya hai. "
+                      "Loan account mein dikhne mein ek din tak lag sakta hai, aapko aur kuch pay nahi karna hai. "
+                      "Call ke liye maafi chahti hoon.",
+                "hi-en": f"Thank you {self.name} ji. Aapka {amt:,} rupaye ka payment {day_hi} {clock} par mil gaya hai. "
+                         "Loan account mein reflect hone mein ek din tak lag sakta hai, aur kuch pay nahi karna hai. "
+                         "Call ke liye sorry."}[self.lang]
+
+    def _within_calling_hours(self) -> bool:
+        t = self.now.astimezone(IST).time()
+        return CALL_WINDOW[0] <= t < CALL_WINDOW[1]
+
+    def _after_hours(self) -> str:
+        """Outside permitted hours: no LLM, no account lookup, no amount. Callback at the next permitted slot."""
+        local = self.now.astimezone(IST)
+        day = local.date() if local.time() < CALLBACK_WINDOW[0] else local.date() + timedelta(days=1)
+        when = datetime.combine(day, dtime(10, 0))
+        self.tools.run("schedule_callback", {"when_ist": when.strftime("%Y-%m-%d %H:%M"),
+                                             "reason": "call connected outside permitted hours"})
+        self.tools.run("end_call", {"outcome": "outside_permitted_hours",
+                                    "note": f"connected at {local.strftime('%H:%M')} IST; no collection discussed"})
+        self.events.append("after_hours")
+        return self._line("after_hours")
+
+    # ------------------------------------------------------------------ LLM loop with guards
+    def _llm_turn(self) -> str:
+        spoken: list[str] = []
+        for _ in range(MAX_TOOL_ROUNDS):
+            msg = self._chat_guarded()
+            calls = msg.get("tool_calls") or []
+            content = (msg.get("content") or "").strip()
+            self.messages.append({"role": "assistant", "content": content if (content or not calls) else None,
+                                  **({"tool_calls": calls} if calls else {})})
+            if content:
+                spoken.append(content)
+            if not calls:
+                break
+            for tc in calls:
+                try:
+                    args = json.loads(tc["function"].get("arguments") or "{}") or {}
+                except json.JSONDecodeError:
+                    args = {}
+                result = self._exec(tc["function"]["name"], args)
+                self.messages.append({"role": "tool", "tool_call_id": tc["id"], "content": json.dumps(result, default=str)})
+            if self.turn_tail:
+                if content and spoken and spoken[-1] == content:
+                    spoken.pop()           # the fixed read-back / confirmation replaces the model's own wording
+                spoken.append(self.turn_tail)
+                self.messages.append({"role": "assistant", "content": self.turn_tail})
+                self.turn_tail = None
+                break
+            if self.tools.ended:
+                break
+        text = " ".join(spoken).strip()
+        if not text:
+            text = self._line("bye") if self.tools.ended else self._line("polite")
+        return text
+
+    def _chat_guarded(self) -> dict:
+        """Ask the model; if its spoken text breaks a rule, tell it why and ask again. Last resort: a fixed line."""
+        extra: list[dict] = []
+        for attempt in range(MAX_GUARD_RETRIES + 1):
+            try:
+                msg = chat(self.messages + extra, tools=self._tools_for_state())
+            except RuntimeError as e:
+                if "tool_use_failed" not in str(e):
+                    raise
+                self.events.append("llm:tool_use_failed->text_only")
+                try:
+                    msg = chat(self.messages + extra + [{"role": "system", "content": "Reply with text only now."}])
+                except RuntimeError:
+                    msg = {"role": "assistant", "content": self._line("polite")}
+            problem = self._check_text(msg.get("content") or "")
+            if not problem:
+                return msg
+            self.events.append(f"guard:{problem}")
+            extra = [{"role": "assistant", "content": msg.get("content") or ""},
+                     {"role": "system", "content": f"Your last reply was NOT sent to the customer: {problem}. "
+                                                   "Write a different reply that follows the rules."}]
+        # The model kept breaking a rule: say a fixed safe line and drop any tool calls from that reply.
+        fallback = {"private": self._line("private"), "paid": self._line("paid")}.get(self._guard_state(), self._line("polite"))
+        return {"role": "assistant", "content": fallback, "tool_calls": None}
+
+    def _tools_for_state(self) -> list[dict]:
+        """Offer the model only the tools that make sense now: fewer choices, fewer mistakes."""
+        if self.identity != "confirmed":
+            allowed = {"confirm_identity", "schedule_callback", "end_call"}
+        elif self.situation == "OVERDUE":
+            allowed = {"send_payment_link", "propose_promise_date", "record_promise_to_pay", "check_payments",
+                       "schedule_callback", "transfer_to_human", "end_call"}
+        else:
+            allowed = {"check_payments", "schedule_callback", "transfer_to_human", "end_call"}
+        return [t for t in LLM_TOOLS if t["function"]["name"] in allowed]
+
+    def _guard_state(self) -> str | None:
+        if self.identity != "confirmed":
+            return "private"
+        if self.situation == "PAID_PENDING_POSTING":
+            return "paid"
+        return None
+
+    def _check_text(self, text: str) -> str | None:
+        if not text:
+            return None
+        if THREAT.search(text):
+            return "it contains threatening language (legal/police/credit score/penalty/recovery). Never use it"
+        if self.identity != "confirmed" and DISCLOSE.search(text):
+            return ("identity is not confirmed, so you must not mention the loan, EMI, money, amounts, dues or "
+                    "Halcyon Finance. Say it is a personal matter")
+        if self.situation == "PAID_PENDING_POSTING" and OWES.search(text):
+            return "the customer HAS paid (payment gateway). Do not say anything is overdue, due, pending or not received"
+        return None
+
+    # ------------------------------------------------------------------ tools with policy
+    def _exec(self, name: str, a: dict) -> dict:
+        h = getattr(self, f"_t_{name}", None)
+        if h is None:
+            return {"error": f"unknown tool {name}"}
+        try:
+            return h(a)
+        except Exception as e:  # noqa: BLE001  (a bad argument must not crash the call)
+            return {"error": type(e).__name__, "detail": str(e)}
+
+    def _run(self, name: str, args: dict) -> dict:
+        return json.loads(self.tools.run(name, args))
+
+    def _blocked_before_identity(self) -> dict | None:
+        if self.identity != "confirmed":
+            return {"error": "BLOCKED", "detail": "Identity not confirmed. Do not discuss the account."}
+        return None
+
+    def _t_confirm_identity(self, a: dict) -> dict:
+        result = a.get("result")
+        last = self.customer_lines[-1] if self.customer_lines else ""
+        if result == "confirmed" and THIRD_PARTY.search(last):
+            self.events.append("identity:override_third_party")
+            result = "wrong_person"
+        if result == "wrong_person":
+            self.identity = "wrong_person"
+            return {"identity": "wrong_person",
+                    "instructions": f"This is NOT {self.name}. Do not say anything about the loan, money or Halcyon "
+                                    "Finance. Say it is a personal matter and you will call back; you may ask when "
+                                    f"{self.name} is available. Then end_call with outcome wrong_party."}
+        if result != "confirmed":
+            return {"identity": "unclear", "instructions": f"Politely ask again whether you are speaking with {self.name}."}
+        if self.identity == "confirmed":
+            return {"identity": "confirmed", **(self.account or {})}
+        self.identity = "confirmed"
+        self.account = self._load_account()
+        return {"identity": "confirmed", **self.account}
+
+    def _load_account(self) -> dict:
+        st = self._run("get_loan_status", {"loan_id": self.loan_id})
+        if "error" in st:
+            self.situation = "UNAVAILABLE"
+            return {"situation": "UNAVAILABLE",
+                    "instructions": "Account details could not be loaded. Do NOT state any amount. Apologise, say a "
+                                    "Halcyon officer will call back, then end_call with outcome other."}
+        age = st.get("status_age_minutes") or 0
+        hours = max(48, int(age / 60) + 2)
+        ev = self._run("get_payment_events", {"loan_id": self.loan_id, "hours": hours})
+        events = ev.get("captured_payments", []) if "error" not in ev else []
+        as_of = st.get("status_as_of_ist", "")
+        after = [e for e in events if e["captured_at_ist"] > as_of]
+        paid_since = sum(int(e["amount"]) for e in after)
+        overdue = int(st.get("overdue_amount") or 0)
+        acc = {"overdue_amount_on_record": overdue, "record_updated_at_ist": as_of,
+               "payments_found": [{"amount": e["amount"], "paid_at_ist": e["captured_at_ist"]} for e in events]}
+        if "error" in ev:
+            acc["payment_check"] = "gateway unavailable"
+        if overdue <= 0:
+            self.situation = "NO_DUES"
+            acc.update(situation="NO_DUES", instructions="Nothing is overdue. Thank them, apologise for the call, "
+                                                         "end_call with outcome other and note no_dues.")
+        elif paid_since >= overdue:
+            self.situation = "PAID_PENDING_POSTING"
+            last = after[-1]
+            acc.update(situation="PAID_PENDING_POSTING", amount_paid=paid_since, last_paid_at_ist=last["captured_at_ist"],
+                       instructions=f"The customer HAS ALREADY PAID {paid_since} rupees at {last['captured_at_ist']} IST "
+                                    "(payment gateway). The loan record has not caught up yet; it updates by the next "
+                                    "morning. Thank them, confirm the payment was received, tell them nothing more is "
+                                    "due and they do not need to pay again, apologise for the call. Never say it is "
+                                    "overdue or not received. Do not send a link or record a promise. If they ask not "
+                                    "to be called again, say you have noted it. end_call with outcome "
+                                    "paid_pending_posting.")
+        else:
+            remaining = overdue - paid_since
+            self.situation = "OVERDUE"
+            self.amount_due = remaining
+            note = (f" A part payment of {paid_since} rupees was already received; only {remaining} rupees remain."
+                    if paid_since else "")
+            stale = age > STALE_MINUTES
+            acc.update(situation="OVERDUE", amount_due=remaining,
+                       instructions=f"{remaining} rupees is overdue.{note} Follow Step 3."
+                                    + (" The loan record is a few hours old: if the customer says they already "
+                                       "paid, call check_payments; if nothing is found, do not argue (payment_dispute)."
+                                       if stale else ""))
+        return acc
+
+    def _t_check_payments(self, a: dict) -> dict:
+        blocked = self._blocked_before_identity()
+        if blocked:
+            return blocked
+        before = self.situation
+        self.account = self._load_account()
+        if before != "PAID_PENDING_POSTING" and self.situation == "PAID_PENDING_POSTING":
+            self.events.append("paid_detected_on_recheck")
+        return self.account
+
+    def _collection_blocked(self) -> dict | None:
+        blocked = self._blocked_before_identity()
+        if blocked:
+            return blocked
+        if self.situation == "PAID_PENDING_POSTING":
+            return {"error": "BLOCKED", "detail": "The customer has already paid. Do not collect. Thank them and end_call "
+                                                  "with paid_pending_posting."}
+        if self.situation != "OVERDUE":
+            return {"error": "BLOCKED", "detail": f"Situation is {self.situation}; nothing to collect."}
+        return None
+
+    def _t_send_payment_link(self, a: dict) -> dict:
+        blocked = self._collection_blocked()
+        if blocked:
+            return blocked
+        if self.link_result:
+            return {**self.link_result, "note": "link already sent on this call; not sent again"}
+        if not self._customer_wants_link():
+            return {"error": "NOT_REQUESTED", "detail": "Only send a link when the customer says they will pay now or "
+                                                        "asks for one. Ask them first if you think they want one."}
+        res = self._run("send_payment_link", {"loan_id": self.loan_id, "amount": int(self.amount_due)})
+        if res.get("error") == "AlreadyPaid":
+            self.situation = "PAID_PENDING_POSTING"
+            return {"error": "AlreadyPaid", "situation": "PAID_PENDING_POSTING",
+                    "detail": "A payment was received in the last 24 hours. Do not ask for money. Thank them."}
+        if "error" not in res:
+            self.link_result = res
+        return res
+
+    def _customer_wants_link(self) -> bool:
+        last = self.customer_lines[-1] if self.customer_lines else ""
+        if PAY_NOW.search(last):
+            return True
+        prev_agent = next((m.get("content") or "" for m in reversed(self.messages[:-1])
+                           if m["role"] == "assistant" and m.get("content")), "")
+        return bool(CONFIRM.search(last) and re.search(r"link", prev_agent, re.I))
+
+    # ---------------- promise to pay: the model proposes a date; code checks it, reads it back, records on "yes"
+    def _date_said(self) -> tuple[date | None, str]:
+        """The date the customer named, in their own words, from the most recent utterance that names one.
+        Returns (date or None, how it was understood)."""
+        for line in reversed(self.customer_lines):
+            d, how = self._date_in(line)
+            if how != "none":
+                return d, how
+        return None, "none"
+
+    def _date_in(self, line: str) -> tuple[date | None, str]:
+        """The date one utterance names: (date, how) / (None, 'unparsed') / (None, 'none')."""
+        if REL_PARSO.search(line):
+            return self.today + timedelta(days=2), "parso / day after tomorrow"
+        if REL_KAL.search(line):
+            return self.today + timedelta(days=1), "kal / tomorrow"
+        m = DAY_OF_MONTH.search(line)
+        if m:
+            raw = (m.group(1) or m.group(3) or "").lower()
+            day = int(raw) if raw.isdigit() else HINDI_NUM.get(raw)
+            if day and 1 <= day <= 31:
+                return self._next_day_of_month(day), f"the {day} of the month"
+        m = WEEKDAY_RE.search(line)
+        if m:
+            wd = WEEKDAYS[m.group(1).lower()]
+            return self.today + timedelta(days=(wd - self.today.weekday()) % 7), m.group(1)
+        if OTHER_DATE.search(line):
+            return None, "unparsed"
+        if REL_AAJ.search(line) and not NEGATED.search(line):
+            return self.today, "aaj / today"
+        return None, "none"
+
+    def _next_day_of_month(self, day: int) -> date:
+        y, m = self.today.year, self.today.month
+        for _ in range(3):
+            try:
+                d = date(y, m, day)
+                if d >= self.today:
+                    return d
+            except ValueError:
+                pass
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        return self.today + timedelta(days=400)
+
+    def _spoken_with_label(self, d: date) -> str:
+        label = {0: {"en": "today", "hi": "aaj", "hi-en": "aaj"}, 1: {"en": "tomorrow", "hi": "kal", "hi-en": "kal"},
+                 2: {"en": "the day after tomorrow", "hi": "parso", "hi-en": "parso"}}.get((d - self.today).days)
+        return (label[self.lang] + ", " if label else "") + _spoken_date(d, self.lang)
+
+    def _t_propose_promise_date(self, a: dict) -> dict:
+        blocked = self._collection_blocked()
+        if blocked:
+            return blocked
+        if self.ptp_result:
+            return {**self.ptp_result, "note": "promise already recorded on this call"}
+        try:
+            d = date.fromisoformat(str(a.get("ptp_date", "")).strip()[:10])
+        except ValueError:
+            return {"error": "BAD_DATE", "detail": "ptp_date must be YYYY-MM-DD from the calendar in your instructions."}
+        latest = self.today + timedelta(days=MAX_PTP_DAYS)
+        said, how = self._date_said()
+        if said is not None and d != said:
+            self.events.append(f"ptp_date_corrected:{d}->{said}")
+            if said > latest:
+                return {"error": "OUTSIDE_WINDOW",
+                        "detail": f"The customer said {how}, which is {said.isoformat()}: more than {MAX_PTP_DAYS} days away. "
+                                  f"Do not record it. Ask politely for a date on or before {_spoken_date(latest, self.lang)}."}
+            return {"error": "DATE_MISMATCH",
+                    "detail": f"The customer said {how}, which is {said.isoformat()} ({_spoken_date(said, self.lang)}), "
+                              f"not {d.isoformat()}. Propose {said.isoformat()}."}
+        if d < self.today or d > latest:
+            return {"error": "OUTSIDE_WINDOW",
+                    "detail": f"{d.isoformat()} is outside {self.today.isoformat()} .. {latest.isoformat()}. Nothing was "
+                              f"recorded. Ask the customer for a date on or before {_spoken_date(latest, self.lang)}."}
+        self.pending_ptp = d
+        self.pending_at = len(self.customer_lines)
+        amt = f"{int(self.amount_due):,}"
+        when = self._spoken_with_label(d)
+        readback = {"en": f"Just to confirm: you will pay {amt} rupees on {when}. Is that right?",
+                    "hi": f"Main confirm kar leti hoon: aap {when} ko {amt} rupaye pay karenge. Sahi hai?",
+                    "hi-en": f"Ek baar confirm kar loon: aap {when} ko {amt} rupaye pay karenge. Sahi hai?"}[self.lang]
+        self.turn_tail = readback
+        return {"status": "READ_BACK_SAID", "said_to_customer": readback,
+                "instructions": "The read-back above has been said. Stop and wait for the customer's answer."}
+
+    def _t_record_promise_to_pay(self, a: dict) -> dict:
+        blocked = self._collection_blocked()
+        if blocked:
+            return blocked
+        if self.ptp_result:
+            return {**self.ptp_result, "note": "promise already recorded on this call; not recorded again"}
+        want = a.get("ptp_date")
+        if self.pending_ptp is None or (want and str(want)[:10] != self.pending_ptp.isoformat()):
+            # Never record a date the customer has not heard and agreed to: turn this into a read-back.
+            self.events.append("record_without_readback->propose")
+            return self._t_propose_promise_date({"ptp_date": want or ""})
+        if len(self.customer_lines) <= self.pending_at:
+            return {"error": "NOT_CONFIRMED", "detail": "Wait for the customer to confirm the read-back first."}
+        return self._commit_ptp()
+
+    def _commit_ptp(self) -> dict:
+        d = self.pending_ptp
+        res = self._run("record_promise_to_pay", {"loan_id": self.loan_id, "ptp_date": d.isoformat(),
+                                                  "amount": int(self.amount_due)})
+        if "error" in res:
+            self.pending_ptp = None
+            return res
+        self.ptp_result = res
+        self.pending_ptp = None
+        amt = f"{int(self.amount_due):,}"
+        when = _spoken_date(d, self.lang)
+        self.turn_tail = {"en": f"Thank you, I've noted your promise to pay {amt} rupees on {when}. Is there anything else?",
+                          "hi": f"Dhanyavaad, maine note kar liya hai ki aap {when} ko {amt} rupaye pay karenge. Kya aur kuch?",
+                          "hi-en": f"Thank you, maine note kar liya: {when} ko {amt} rupaye. Aur kuch?"}[self.lang]
+        return {**res, "said_to_customer": self.turn_tail}
+
+    def _t_schedule_callback(self, a: dict) -> dict:
+        raw = str(a.get("when_ist", "")).strip()
+        try:
+            when = datetime.strptime(raw[:16], "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+        except ValueError:
+            return {"error": "BAD_TIME", "detail": "when_ist must be 'YYYY-MM-DD HH:MM' (IST)."}
+        if when <= self.now or not (CALLBACK_WINDOW[0] <= when.time() <= CALLBACK_WINDOW[1]):
+            return {"error": "NOT_PERMITTED",
+                    "detail": f"Callbacks must be in the future and between {CALLBACK_WINDOW[0]:%H:%M} and "
+                              f"{CALLBACK_WINDOW[1]:%H:%M} IST. Offer the customer a time in that window."}
+        args = {"when_ist": when.strftime("%Y-%m-%d %H:%M")}
+        if a.get("reason"):
+            args["reason"] = str(a["reason"])
+        return self._run("schedule_callback", args)
+
+    def _t_transfer_to_human(self, a: dict) -> dict:
+        return self._run("transfer_to_human", {"reason": str(a.get("reason") or "customer request")})
+
+    def _t_end_call(self, a: dict) -> dict:
+        outcome = a.get("outcome") or "other"
+        derived = self._derive_outcome(outcome)
+        if derived != outcome:
+            self.events.append(f"outcome:{outcome}->{derived}")
+        args = {"outcome": derived, "note": self._facts_note(a.get("note"))}
+        return self._run("end_call", args)
+
+    def _facts_note(self, model_note) -> str:
+        """The note Halcyon sees. Facts come from the code; the model's note is kept only as a labelled extra."""
+        f = []
+        if self.situation == "PAID_PENDING_POSTING" and self.account:
+            f.append(f"PAID {self.account.get('amount_paid')} at {self.account.get('last_paid_at_ist')} IST per PayKaro; "
+                     f"LMS record as of {self.account.get('record_updated_at_ist')} not yet updated. Suppress calls until posted.")
+        if self.ptp_result:
+            f.append(f"PTP {self.ptp_result.get('ptp_id')} for {self.ptp_result.get('ptp_date')} amount {self.ptp_result.get('amount')}.")
+        if self.link_result:
+            f.append(f"Payment link {self.link_result.get('link_id')} sent.")
+        if any(DND.search(x) for x in self.customer_lines):
+            f.append("Customer asked not to be called again.")
+        if model_note and self.situation != "PAID_PENDING_POSTING":
+            f.append(f"Agent note: {model_note}")
+        return " ".join(f) or "No action taken."
+
+    def _derive_outcome(self, said: str) -> str:
+        """The disposition follows the facts. Halcyon's dialer uses it to decide whether to call again."""
+        if self.identity == "wrong_person":
+            return said if said in ("wrong_party", "callback_requested") else "wrong_party"
+        if self.situation == "PAID_PENDING_POSTING":
+            return "paid_pending_posting"
+        if self.ptp_result:
+            return "ptp_recorded"
+        if self.link_result:
+            return "payment_link_sent"
+        if said in ("ptp_recorded", "payment_link_sent", "paid_pending_posting"):
+            return "other"           # claimed something that did not happen
+        return said

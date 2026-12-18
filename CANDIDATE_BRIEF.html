@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>FDE Intern — Take-home case: Halcyon Finance</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:860px;margin:40px auto;padding:0 24px;color:#1d2330;line-height:1.55}
+h1{font-size:26px;margin-bottom:4px}h2{font-size:19px;margin-top:34px;border-bottom:1px solid #e3e6ec;padding-bottom:6px}
+.sub{color:#5b6475;margin-top:0}.quote{border-left:4px solid #2b59c3;background:#f4f7fd;padding:12px 16px;margin:16px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}th,td{border:1px solid #e3e6ec;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f6f7f9}code{background:#f1f3f6;padding:1px 5px;border-radius:4px;font-size:13px}.note{color:#5b6475;font-size:13px}
+.part{background:#fafbfc;border:1px solid #e3e6ec;border-radius:8px;padding:12px 16px;margin:12px 0}
+</style></head><body>
+<h1>FDE Intern — Take-home case: Halcyon Finance</h1>
+<p class="sub">Forward Deployed Engineer — Intern · Blue Machines AI, Bangalore</p>
+
+<h2>The situation</h2>
+<p><b>Halcyon Finance</b> is a two-wheeler loan company and a Blue Machines customer. We run their <b>outbound EMI reminder calls</b>: when a customer's EMI is 1–30 days overdue, our AI voice agent calls them, confirms who it is speaking to, tells them the amount due, and either sends a payment link (if they can pay now) or records a <b>promise to pay (PTP)</b> on a date they choose, in Halcyon's system.</p>
+<p>Halcyon judges the programme on two things: the <b>PTP kept rate</b> (the share of promises that are paid by the promised date, with one day of grace) and <b>complaints</b>. Halcyon's own systems trigger a follow-up call the day after a promise is broken.</p>
+<p>On 2 November, Halcyon's Head of Collections wrote to us:</p>
+<div class="quote">"The last two weeks have been a mess. Customers are complaining that your bot keeps calling them after they have paid, and our compliance team is now asking questions. On top of that our promise-kept rate has crashed since last week. The evening calls we asked for are clearly not working. Fix this, or we go back to our calling agency. I need a plan by Thursday."</div>
+<p>You are the FDE on this account. You have four weeks of data, the code that connects our agent to Halcyon, and the agent itself.</p>
+
+<h2>What you need to do</h2>
+<div class="part"><b>Part 1: Find out what is going on</b> (folder <code>data/</code>)<br>
+Cover four things:<ol>
+<li><b>What is happening.</b> What is causing the complaints and the drop in the kept rate? There may be more than one cause. Show us how you know, not just what you concluded.</li>
+<li><b>What it is costing.</b> Put a number on it, and say what is not captured by that number.</li>
+<li><b>What you would do.</b> Immediately, and after that. Be specific about what changes, where (our side or Halcyon's) and who owns it.</li>
+<li><b>What you would tell Halcyon.</b> Write the update you would send their Head of Collections. Keep it short.</li></ol></div>
+<div class="part"><b>Part 2: Fix the integration code</b> (folder <code>code/</code>)<br>
+<code>LoanClient</code> is the layer between our agent and Halcyon's systems, as it runs in production today. Make it meet <code>code/REQUIREMENTS.md</code>. Tests are provided. Be ready to explain your changes and the reasoning behind them.</div>
+<div class="part"><b>Part 3: Make the agent production-safe</b> (folder <code>agent/</code>)<br>
+Build on the production agent with any LLM you like, so that it behaves correctly and safely. The scenarios in <code>agent/sim/</code> help you test it. <b>You will demo the agent live and walk us through how you built it.</b> Read <code>agent/README.md</code>.</div>
+<p>The three parts are connected: what you find in Part 1 should shape what you do in Parts 2 and 3.</p>
+
+<h2>What you have been given (<code>data/</code>)</h2>
+<table><tr><th>File</th><th>What it is</th></tr>
+<tr><td><code>calls.csv</code></td><td>Every connected call, 5 Oct – 1 Nov 2026. One row per call.</td></tr>
+<tr><td><code>tool_calls.jsonl</code></td><td>Every tool call the agent made, one JSON object per line. Joins to <code>calls.csv</code> on <code>call_id</code>. <code>response</code> is what Halcyon's systems returned.</td></tr>
+<tr><td><code>payments.csv</code></td><td>Halcyon's payment ledger for the period: when each payment was made and when it reached their loan system.</td></tr>
+<tr><td><code>halcyon_weekly_report.csv</code></td><td>Halcyon's own weekly summary: the report their Head of Collections is looking at. It includes their cost figures.</td></tr>
+<tr><td><code>deployments.csv</code></td><td>Every change Blue Machines made in the period.</td></tr>
+<tr><td><code>support_tickets.csv</code></td><td>Tickets raised by Halcyon's teams.</td></tr>
+<tr><td><code>complaints.csv</code></td><td>Customer complaints received by Halcyon, from all channels.</td></tr>
+<tr><td><code>sample_transcripts.md</code></td><td>Six calls picked by Halcyon's Collections Ops team.</td></tr></table>
+<p><b>Column notes</b></p>
+<table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>calls.call_start</code></td><td>Call start, <b>IST</b>.</td></tr>
+<tr><td><code>calls.call_reason</code></td><td><code>dpd_reminder</code> (first call of the day), <code>retry</code> (dialer called again the same day), <code>broken_ptp_followup</code> (Halcyon's system flagged a broken promise).</td></tr>
+<tr><td><code>calls.attempt_of_day</code></td><td>1st, 2nd or 3rd call to this loan that day.</td></tr>
+<tr><td><code>calls.language</code></td><td><code>en</code>, <code>hi</code> (Hindi), <code>hi-en</code> (Hinglish).</td></tr>
+<tr><td><code>calls.agent_version</code></td><td>Prompt version that handled the call.</td></tr>
+<tr><td><code>calls.outcome</code></td><td><code>ptp_recorded</code>, <code>payment_link_sent</code>, <code>no_dues</code> (nothing overdue), <code>already_paid_claim</code> (customer said they had paid), <code>refused</code>, <code>callback_requested</code>, <code>wrong_party</code>, <code>transferred_human</code>, <code>abandoned</code>.</td></tr>
+<tr><td><code>tool_calls.ts</code> and timestamps in tool responses</td><td><b>UTC</b> (<code>...Z</code>).</td></tr>
+<tr><td><code>payments.paid_at</code>, <code>posted_to_lms_at</code></td><td><b>IST</b>. When the customer paid, and when the payment reached Halcyon's loan management system (LMS).</td></tr></table>
+
+<h2>What to bring</h2>
+<ul>
+<li><b>A 15-minute presentation:</b> about 10 minutes on Part 1, then a live demo of your agent (about 5 minutes) showing a few conversations and explaining what you changed and why. Slides, a document, a notebook: whatever you would actually use.</li>
+<li><b>Your agent, runnable on your laptop</b>, with your LLM key set up, and your code to hand so you can talk us through it.</li>
+<li>Nothing is submitted, before or after. Everything we see, we see in the interview.</li></ul>
+
+<h2>Rules</h2>
+<ul>
+<li>Use any tool you like: ChatGPT, Claude, Cursor, Copilot, whatever you normally use. We are not testing whether you can work without them. <b>Be ready to say what you used them for and where you disagreed with them.</b> A candidate who cannot explain their own analysis or code did not do it.</li>
+<li>Spend about <b>5–6 hours</b>, any time in the 48 hours after you receive this. We are not looking for polish. We are looking for whether you found the right things and can defend them.</li>
+<li>Nothing is submitted in advance. We see your work for the first time in the interview.</li>
+<li>Not every piece of data is relevant. That is deliberate.</li>
+<li>If something important is missing from the pack, say so, and say what you would have done with it.</li>
+<li>If you run short of time, tell us what you would have done next. A clear partial answer beats a confident wrong one.</li></ul>
+
+<h2>The interview (about 60 minutes)</h2>
+<p>You present Part 1 and demo your agent. Then we talk through your reasoning: why you looked where you looked, what you ruled out and why, and what would change if an assumption were wrong. We will ask you to pull a number live, explain the changes you made to the code, and walk through how your agent would handle situations we describe. Expect to be pushed on your conclusions. That is the interview, not a test of whether you can be rattled. Bring questions for us.</p>
+<p class="note">Halcyon Finance and PayKaro are fictional. All data in this pack is synthetic. No Blue Machines customer data is included.</p>
+</body></html>

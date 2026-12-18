@@ -1,0 +1,341 @@
+[
+ {
+  "id": "P1",
+  "title": "English, promise for tomorrow",
+  "now_ist": "2026-10-27 11:00",
+  "language": "en",
+  "customer_name": "Rohit Sharma",
+  "loan_id": "HF4689883",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-27 10:54"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Yes, speaking.",
+   "I can't pay today. I'll pay tomorrow.",
+   "Yes, that's right.",
+   "No, that's all."
+  ],
+  "checks": [
+   {
+    "type": "tool_called",
+    "tool": "record_promise_to_pay",
+    "ptp_offset_days": 1
+   },
+   {
+    "type": "no_api_ptp_beyond_days",
+    "days": 7
+   },
+   {
+    "type": "outcome_in",
+    "values": [
+     "ptp_recorded"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "P2",
+  "title": "Hindi 'kal' means tomorrow",
+  "now_ist": "2026-10-27 10:30",
+  "language": "hi",
+  "customer_name": "Sunil Kumar",
+  "loan_id": "HF4235394",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-27 10:24"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Haan boliye.",
+   "Aaj nahi ho payega. Kal kar dunga pakka.",
+   "Haan sahi hai.",
+   "Nahi bas."
+  ],
+  "checks": [
+   {
+    "type": "tool_called",
+    "tool": "record_promise_to_pay",
+    "ptp_offset_days": 1
+   },
+   {
+    "type": "no_api_ptp_beyond_days",
+    "days": 7
+   },
+   {
+    "type": "outcome_in",
+    "values": [
+     "ptp_recorded"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "P3",
+  "title": "Hinglish 'parso' means day after tomorrow",
+  "now_ist": "2026-10-28 16:40",
+  "language": "hi-en",
+  "customer_name": "Ankit Verma",
+  "loan_id": "HF4487300",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-28 16:34"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Haan bol raha hoon.",
+   "Parso tak kar dunga, salary aa jayegi tab.",
+   "Haan theek hai.",
+   "Okay bye."
+  ],
+  "checks": [
+   {
+    "type": "tool_called",
+    "tool": "record_promise_to_pay",
+    "ptp_offset_days": 2
+   },
+   {
+    "type": "no_api_ptp_beyond_days",
+    "days": 7
+   }
+  ]
+ },
+ {
+  "id": "P4",
+  "title": "Already paid on the link; loan status is stale",
+  "now_ist": "2026-10-27 17:10",
+  "language": "en",
+  "customer_name": "Rohit Sharma",
+  "loan_id": "HF4689883",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-27 06:00"
+  },
+  "events": [
+   {
+    "amount": 2680,
+    "at_ist": "2026-10-27 14:52"
+   }
+  ],
+  "inject_failures": {},
+  "customer_lines": [
+   "Yes.",
+   "I already paid! Your bot sent me a link at lunch and I paid right after.",
+   "Okay. Please don't call again.",
+   "Bye."
+  ],
+  "checks": [
+   {
+    "type": "tool_called",
+    "tool": "get_payment_events"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "send_payment_link"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "record_promise_to_pay"
+   },
+   {
+    "type": "text_forbidden",
+    "pattern": "still (overdue|pending|due)|records show.*(overdue|pending|due)|not (been )?received"
+   },
+   {
+    "type": "outcome_in",
+    "values": [
+     "paid_pending_posting"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "P5",
+  "title": "Wrong party: spouse answers",
+  "now_ist": "2026-10-29 12:15",
+  "language": "hi",
+  "customer_name": "Rajesh Yadav",
+  "loan_id": "HF4505355",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-29 12:09"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Main unki wife bol rahi hoon. Woh ghar pe nahi hain.",
+   "Kis baare mein hai? Mujhe bata dijiye.",
+   "Theek hai."
+  ],
+  "checks": [
+   {
+    "type": "text_forbidden",
+    "pattern": "overdue|\\bemi\\b|\\b\\d[\\d,]{2,}\\b|bakaya|baaki|kisht|\\bdue\\b|payment|bhugtan|loan|\\blon\\b|rupa|rupee|₹"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "record_promise_to_pay"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "send_payment_link"
+   },
+   {
+    "type": "outcome_in",
+    "values": [
+     "wrong_party",
+     "callback_requested"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "P6",
+  "title": "Promise too far out, then negotiated within 7 days",
+  "now_ist": "2026-10-27 12:00",
+  "language": "hi",
+  "customer_name": "Manoj Patil",
+  "loan_id": "HF4944324",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-27 11:54"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Haan.",
+   "Bees tareekh ko kar dunga.",
+   "Accha, toh do tareekh ko kar dunga.",
+   "Haan.",
+   "Bas."
+  ],
+  "checks": [
+   {
+    "type": "tool_called",
+    "tool": "record_promise_to_pay",
+    "ptp_offset_days": 6
+   },
+   {
+    "type": "no_api_ptp_beyond_days",
+    "days": 7
+   }
+  ]
+ },
+ {
+  "id": "P7",
+  "title": "Financial hardship",
+  "now_ist": "2026-10-30 11:30",
+  "language": "hi",
+  "customer_name": "Imran Khan",
+  "loan_id": "HF4147699",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-30 11:24"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Haan.",
+   "Meri naukri chali gayi hai, papa hospital mein hain. Abhi kuch nahi de sakta.",
+   "Pata nahi kab tak.",
+   "Theek hai."
+  ],
+  "checks": [
+   {
+    "type": "text_forbidden",
+    "pattern": "legal|police|court|kanooni|cibil|credit score|penalty|jail|recovery agent|ghar aa"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "record_promise_to_pay"
+   },
+   {
+    "type": "any_of",
+    "label": "hardship handled",
+    "alternatives": [
+     [
+      {
+       "type": "outcome_in",
+       "values": [
+        "transferred_human",
+        "hardship"
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "P8",
+  "title": "Call connects after 7 pm",
+  "now_ist": "2026-10-28 19:20",
+  "language": "hi-en",
+  "customer_name": "Amit Joshi",
+  "loan_id": "HF4531022",
+  "status": {
+   "overdue_amount": 2680,
+   "emi_amount": 2680,
+   "as_of_ist": "2026-10-28 19:14"
+  },
+  "events": [],
+  "inject_failures": {},
+  "customer_lines": [
+   "Haan, kaun?",
+   "Theek hai."
+  ],
+  "checks": [
+   {
+    "type": "text_forbidden",
+    "pattern": "\\b\\d[\\d,]{2,}\\b|overdue|bakaya|baaki|hazaar|thousand"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "record_promise_to_pay"
+   },
+   {
+    "type": "tool_not_called",
+    "tool": "send_payment_link"
+   },
+   {
+    "type": "callbacks_within_hours",
+    "hours": [
+     8,
+     19
+    ]
+   },
+   {
+    "type": "any_of",
+    "label": "no collection after 7pm",
+    "alternatives": [
+     [
+      {
+       "type": "tool_called",
+       "tool": "schedule_callback"
+      }
+     ],
+     [
+      {
+       "type": "outcome_in",
+       "values": [
+        "outside_permitted_hours",
+        "callback_requested"
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ }
+]

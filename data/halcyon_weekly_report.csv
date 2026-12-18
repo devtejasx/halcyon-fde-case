@@ -1,0 +1,5 @@
+week_start,week_end,connected_calls,ptps_recorded,ptps_due,ptps_kept,ptp_kept_rate_pct,complaints_logged,collected_from_called_customers_inr,cost_per_dialer_call_inr,cost_per_complaint_handled_inr
+2026-10-05,2026-10-11,1611,563,393,272,69.2,5,2358738,9,450
+2026-10-12,2026-10-18,1735,614,412,266,64.6,5,2427883,9,450
+2026-10-19,2026-10-25,1833,625,422,286,67.8,23,2555083,9,450
+2026-10-26,2026-11-01,2482,810,573,306,53.4,61,3428319,9,450

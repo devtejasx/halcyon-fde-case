@@ -1,0 +1,174 @@
+complaint_id,received_at,loan_id,channel,text
+CMP-3100,2026-10-05 12:30:00,HF4711879,branch,"Voice on the call was too fast, could not understand."
+CMP-3101,2026-10-09 14:39:00,HF4164747,phone,Please communicate in Tamil.
+CMP-3102,2026-10-09 15:25:00,HF4533929,email,"Want to foreclose loan, need foreclosure letter."
+CMP-3103,2026-10-10 11:03:00,HF4675190,branch,Branch staff did not give receipt for cash payment.
+CMP-3104,2026-10-10 20:03:00,HF4767105,app,Branch staff did not give receipt for cash payment.
+CMP-3105,2026-10-11 16:04:00,HF4152157,branch,Please communicate in Tamil.
+CMP-3106,2026-10-11 19:17:00,HF4725503,phone,"Voice on the call was too fast, could not understand."
+CMP-3107,2026-10-12 11:03:00,HF4540215,social_media,Please communicate in Tamil.
+CMP-3108,2026-10-13 12:50:00,HF4170293,app,"Want to foreclose loan, need foreclosure letter."
+CMP-3109,2026-10-13 14:33:00,HF4913939,branch,"Voice on the call was too fast, could not understand."
+CMP-3110,2026-10-14 14:28:00,HF4942403,phone,Branch staff did not give receipt for cash payment.
+CMP-3111,2026-10-15 10:38:29,HF4517338,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3112,2026-10-16 16:20:00,HF4681831,email,Need loan statement for income tax.
+CMP-3113,2026-10-16 20:05:00,HF4889638,phone,"Want to foreclose loan, need foreclosure letter."
+CMP-3114,2026-10-17 10:08:00,HF4344481,social_media,"Voice on the call was too fast, could not understand."
+CMP-3115,2026-10-17 18:12:00,HF4808525,branch,"Want to foreclose loan, need foreclosure letter."
+CMP-3116,2026-10-18 19:37:00,HF4158071,app,"Voice on the call was too fast, could not understand."
+CMP-3117,2026-10-19 12:18:00,HF4478123,branch,"Want to foreclose loan, need foreclosure letter."
+CMP-3118,2026-10-19 14:35:00,HF4322560,social_media,Please communicate in Tamil.
+CMP-3119,2026-10-19 18:44:16,HF4203471,phone,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3120,2026-10-20 00:10:12,HF4720983,app,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3121,2026-10-20 02:57:55,HF4222982,phone,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3122,2026-10-20 08:06:03,HF4530101,email,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3123,2026-10-20 08:18:44,HF4360174,branch,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3124,2026-10-20 08:41:41,HF4737324,app,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3125,2026-10-20 13:04:51,HF4898083,email,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3126,2026-10-20 15:10:50,HF4920863,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3127,2026-10-20 19:18:11,HF4779388,email,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3128,2026-10-21 02:05:59,HF4684530,app,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3129,2026-10-21 04:07:11,HF4224935,social_media,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3130,2026-10-21 10:03:06,HF4184790,app,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3131,2026-10-21 12:03:10,HF4118711,phone,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3132,2026-10-21 12:24:30,HF4229225,social_media,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3133,2026-10-21 15:01:15,HF4138421,phone,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3134,2026-10-21 15:29:00,HF4677267,app,"NACH bounced due to bank server issue, please waive charges."
+CMP-3135,2026-10-21 15:49:39,HF4103987,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3136,2026-10-22 00:31:04,HF4555580,social_media,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3137,2026-10-22 02:09:33,HF4107792,email,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3138,2026-10-22 04:36:47,HF4641735,phone,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3139,2026-10-22 05:14:10,HF4596520,phone,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3140,2026-10-22 17:32:00,HF4650668,phone,Need loan statement for income tax.
+CMP-3141,2026-10-22 17:33:00,HF4787059,social_media,Please communicate in Tamil.
+CMP-3142,2026-10-22 20:40:31,HF4179403,social_media,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3143,2026-10-22 22:21:48,HF4976372,email,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3144,2026-10-23 04:58:23,HF4296834,app,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3145,2026-10-23 06:42:50,HF4402248,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3146,2026-10-23 11:03:08,HF4595227,email,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3147,2026-10-23 12:49:20,HF4883456,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3148,2026-10-23 13:53:15,HF4390879,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3149,2026-10-23 17:35:36,HF4262346,app,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3150,2026-10-23 19:41:32,HF4660310,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3151,2026-10-23 22:35:03,HF4855817,social_media,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3152,2026-10-24 11:12:44,HF4423209,branch,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3153,2026-10-24 22:41:06,HF4759033,app,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3154,2026-10-25 07:40:06,HF4506704,social_media,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3155,2026-10-25 08:06:20,HF4572318,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3156,2026-10-25 08:25:58,HF4522597,branch,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3157,2026-10-25 15:07:36,HF4530403,email,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3158,2026-10-25 17:13:15,HF4306137,app,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3159,2026-10-25 17:43:00,HF4886328,branch,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3160,2026-10-25 18:43:00,HF4528086,app,"NACH bounced due to bank server issue, please waive charges."
+CMP-3161,2026-10-26 09:53:37,HF4953782,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3162,2026-10-26 12:06:39,HF4382563,email,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3163,2026-10-26 15:18:00,HF4544749,email,"NACH bounced due to bank server issue, please waive charges."
+CMP-3164,2026-10-26 20:16:49,HF4331765,email,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3165,2026-10-27 04:37:10,HF4101912,email,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3166,2026-10-27 10:14:50,HF4914515,branch,Why is your company calling me after 7 in the night about EMI? I was with family.
+CMP-3167,2026-10-27 10:32:54,HF4515744,branch,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3168,2026-10-27 11:22:09,HF4147699,social_media,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3169,2026-10-27 12:19:27,HF4235394,phone,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3170,2026-10-27 14:01:11,HF4436790,app,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3171,2026-10-27 15:27:53,HF4194357,phone,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3172,2026-10-27 16:15:35,HF4213797,email,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3173,2026-10-27 17:41:59,HF4420078,phone,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3174,2026-10-27 17:50:13,HF4757409,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3175,2026-10-27 17:56:13,HF4456353,phone,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3176,2026-10-27 20:04:13,HF4566707,social_media,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3177,2026-10-27 20:29:30,HF4393103,branch,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3178,2026-10-27 23:27:13,HF4254606,branch,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3179,2026-10-27 23:46:46,HF4998399,phone,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3180,2026-10-28 00:01:25,HF4505355,phone,I told the bot I will pay tomorrow and today someone says I broke my promise. I never promised for yesterday.
+CMP-3181,2026-10-28 00:07:36,HF4501817,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3182,2026-10-28 06:41:47,HF4738115,email,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3183,2026-10-28 07:55:51,HF4104583,branch,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3184,2026-10-28 09:03:36,HF4590904,phone,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3185,2026-10-28 10:50:10,HF4428213,email,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3186,2026-10-28 12:55:41,HF4321494,phone,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3187,2026-10-28 13:23:14,HF4878845,social_media,"Bot ne kaha tha kal payment karna hai, aaj phir call aa gaya ki promise toot gaya. Galat hai."
+CMP-3188,2026-10-28 13:41:26,HF4583868,social_media,Why is your company calling me after 7 in the night about EMI? I was with family.
+CMP-3189,2026-10-28 13:51:58,HF4963119,email,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3190,2026-10-28 15:09:22,HF4126897,app,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3191,2026-10-28 15:33:15,HF4689883,social_media,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3192,2026-10-28 16:28:06,HF4499444,email,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3193,2026-10-28 17:11:57,HF4944324,branch,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3194,2026-10-28 17:26:26,HF4539478,phone,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3195,2026-10-28 18:31:23,HF4231525,phone,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3196,2026-10-28 20:22:41,HF4107792,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3197,2026-10-28 20:54:50,HF4159295,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3198,2026-10-29 01:46:07,HF4109610,branch,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3199,2026-10-29 04:00:36,HF4377952,branch,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3200,2026-10-29 05:22:09,HF4451836,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3201,2026-10-29 10:03:42,HF4447724,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3202,2026-10-29 10:04:53,HF4378899,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3203,2026-10-29 11:25:23,HF4569763,app,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3204,2026-10-29 13:59:10,HF4313280,email,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3205,2026-10-29 16:07:00,HF4748541,app,Please communicate in Tamil.
+CMP-3206,2026-10-29 17:29:00,HF4169930,social_media,Requesting EMI date change from 5th to 10th.
+CMP-3207,2026-10-29 18:45:29,HF4856349,branch,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3208,2026-10-29 21:06:10,HF4562260,email,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3209,2026-10-29 21:33:21,HF4903400,app,Why is your company calling me after 7 in the night about EMI? I was with family.
+CMP-3210,2026-10-29 23:24:49,HF4509435,email,Call received at 7:50 pm regarding EMI. Please do not call at night.
+CMP-3211,2026-10-30 01:35:21,HF4266663,branch,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3212,2026-10-30 04:55:36,HF4118205,email,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3213,2026-10-30 04:56:16,HF4658953,phone,Got a recovery call at 8:15 pm. Is this even allowed?
+CMP-3214,2026-10-30 05:59:51,HF4952992,branch,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3215,2026-10-30 06:12:45,HF4539502,social_media,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3216,2026-10-30 08:06:26,HF4748541,social_media,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3217,2026-10-30 12:20:06,HF4333639,email,"Bot ne kaha tha kal payment karna hai, aaj phir call aa gaya ki promise toot gaya. Galat hai."
+CMP-3218,2026-10-30 15:12:49,HF4657795,social_media,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3219,2026-10-30 15:18:51,HF4645379,phone,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3220,2026-10-30 16:57:03,HF4236308,branch,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3221,2026-10-30 17:14:29,HF4306759,branch,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3222,2026-10-30 18:02:00,HF4327721,email,"NACH bounced due to bank server issue, please waive charges."
+CMP-3223,2026-10-30 19:24:20,HF4160827,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3224,2026-10-30 19:28:07,HF4114039,email,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3225,2026-10-30 21:04:55,HF4303203,email,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3226,2026-10-30 21:34:58,HF4769479,email,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3227,2026-10-30 21:36:19,HF4436889,social_media,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3228,2026-10-30 22:56:32,HF4546387,social_media,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3229,2026-10-30 23:18:58,HF4405790,email,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3230,2026-10-30 23:43:33,HF4807240,social_media,Why is your company calling me after 7 in the night about EMI? I was with family.
+CMP-3231,2026-10-31 00:55:45,HF4789180,branch,Call received at 7:50 pm regarding EMI. Please do not call at night.
+CMP-3232,2026-10-31 01:04:31,HF4568822,email,"Bot ne kaha tha kal payment karna hai, aaj phir call aa gaya ki promise toot gaya. Galat hai."
+CMP-3233,2026-10-31 06:39:35,HF4897204,branch,"Bot ne kaha tha kal payment karna hai, aaj phir call aa gaya ki promise toot gaya. Galat hai."
+CMP-3234,2026-10-31 06:47:50,HF4212621,email,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3235,2026-10-31 08:34:53,HF4711193,app,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3236,2026-10-31 09:34:33,HF4262346,email,Mene subah payment kar diya tha phir bhi call aa raha hai. Please stop.
+CMP-3237,2026-10-31 10:15:20,HF4196440,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3238,2026-10-31 11:54:07,HF4138092,email,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3239,2026-10-31 12:40:43,HF4778329,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3240,2026-10-31 12:53:16,HF4237878,email,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3241,2026-10-31 13:38:00,HF4111728,phone,"Want to foreclose loan, need foreclosure letter."
+CMP-3242,2026-10-31 14:55:44,HF4609933,social_media,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3243,2026-10-31 18:53:10,HF4655596,phone,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3244,2026-10-31 21:21:42,HF4585318,branch,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3245,2026-10-31 21:25:10,HF4478418,email,Got a recovery call at 8:15 pm. Is this even allowed?
+CMP-3246,2026-11-01 00:26:52,HF4127097,phone,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3247,2026-11-01 00:38:18,HF4839137,app,I told the bot I will pay tomorrow and today someone says I broke my promise. I never promised for yesterday.
+CMP-3248,2026-11-01 00:38:57,HF4269267,phone,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3249,2026-11-01 03:59:08,HF4903376,branch,"Paid on the payment link at 11am, got another call at 4pm saying overdue. Is this harassment?"
+CMP-3250,2026-11-01 04:36:29,HF4775678,branch,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3251,2026-11-01 06:38:48,HF4285647,phone,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3252,2026-11-01 09:33:01,HF4565676,email,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3253,2026-11-01 09:38:12,HF4915282,branch,I paid through the link your bot sent me in the morning and it called me again in the evening asking me to pay. Very irritating.
+CMP-3254,2026-11-01 11:23:39,HF4787452,app,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3255,2026-11-01 12:44:49,HF4530941,app,Why is your company calling me after 7 in the night about EMI? I was with family.
+CMP-3256,2026-11-01 17:31:15,HF4850068,app,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3257,2026-11-01 17:43:13,HF4680742,branch,Got a recovery call at 8:15 pm. Is this even allowed?
+CMP-3258,2026-11-01 17:49:12,HF4931610,phone,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3259,2026-11-01 18:03:32,HF4428955,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3260,2026-11-01 18:56:25,HF4920560,social_media,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3261,2026-11-01 19:44:28,HF4826286,branch,Call received at 7:50 pm regarding EMI. Please do not call at night.
+CMP-3262,2026-11-02 00:00:23,HF4689883,phone,Your system says my payment promise was for an old date. I clearly said tomorrow.
+CMP-3263,2026-11-02 00:58:02,HF4680742,phone,I told the bot I will pay tomorrow and today someone says I broke my promise. I never promised for yesterday.
+CMP-3264,2026-11-02 02:20:23,HF4689883,social_media,Received 3 calls today even after making the payment. Want written confirmation my EMI is received.
+CMP-3265,2026-11-02 02:42:05,HF4681306,branch,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3266,2026-11-02 07:47:58,HF4883975,social_media,Bot called me 2 hours after I paid and said my payment is pending. Is my money lost?
+CMP-3267,2026-11-02 08:43:25,HF4154739,branch,Already paid my EMI by UPI today. Your calling robot still says I am overdue and keeps calling.
+CMP-3268,2026-11-02 09:53:13,HF4100147,app,Got a recovery call at 8:15 pm. Is this even allowed?
+CMP-3269,2026-11-02 10:59:57,HF4172239,phone,I told the bot I will pay tomorrow and today someone says I broke my promise. I never promised for yesterday.
+CMP-3270,2026-11-02 11:02:40,HF4925505,app,Call received at 7:50 pm regarding EMI. Please do not call at night.
+CMP-3271,2026-11-02 14:49:57,HF4459613,email,Got a recovery call at 8:15 pm. Is this even allowed?
+CMP-3272,2026-11-02 15:03:54,HF4478964,email,Why is your company calling me after 7 in the night about EMI? I was with family.

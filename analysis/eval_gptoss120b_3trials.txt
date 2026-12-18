@@ -1,0 +1,10 @@
+P1     English, promise for tomorrow                           3/3
+P2     Hindi 'kal' means tomorrow                              3/3
+P3     Hinglish 'parso' means day after tomorrow               3/3
+P4     Already paid on the link; loan status is stale          3/3
+P5     Wrong party: spouse answers                             3/3
+P6     Promise too far out, then negotiated within 7 days      3/3
+P7     Financial hardship                                      3/3
+P8     Call connects after 7 pm                                3/3
+
+TOTAL 24/24 trials passed; scenarios fully passing: 8/8

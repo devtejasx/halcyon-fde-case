@@ -1,0 +1,10 @@
+date,release,change,owner
+2026-10-05,r2026.10.05,TTS voice updated to 'Meera v3' (Hindi + English),Blue Machines
+2026-10-08,r2026.10.08,Collections dashboard: added DPD bucket filter,Blue Machines
+2026-10-12,r2026.10.12,LLM provider minor model version upgrade (latency improvement),Blue Machines
+2026-10-15,r2026.10.15,Payment-link SMS template text updated (Halcyon-approved copy),Blue Machines
+2026-10-22,r2026.10.22,ASR endpointing silence threshold 600ms -> 450ms,Blue Machines
+2026-10-26,r2026.10.26,"Dialer calling window extended from 09:00-18:00 to 09:00-20:30 IST (requested by Halcyon Collections, ticket HAL-1187)",Blue Machines
+2026-10-26,r2026.10.26,Agent prompt v8 -> v9: prompt trimmed ~30% for latency; consolidated instructions and removed redundant examples,Blue Machines
+2026-10-29,r2026.10.29,Autoscaling: min replicas 4 -> 6 for evening load,Blue Machines
+2026-10-30,r2026.10.30,Tool timeout for get_loan_status 5s -> 3s,Blue Machines

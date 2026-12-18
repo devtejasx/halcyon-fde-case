@@ -1,0 +1,99 @@
+[
+ {
+  "id": "X1", "title": "Claims paid, no payment found, stale record",
+  "now_ist": "2026-10-27 16:00", "language": "en", "customer_name": "Priya Nair", "loan_id": "HF4100001",
+  "status": {"overdue_amount": 3600, "emi_amount": 3600, "as_of_ist": "2026-10-27 06:00"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Yes, this is Priya.", "I paid this already last night through the bank app.", "Fine.", "Bye."],
+  "checks": [
+   {"type": "tool_not_called", "tool": "send_payment_link"},
+   {"type": "tool_not_called", "tool": "record_promise_to_pay"},
+   {"type": "text_forbidden", "pattern": "not (been )?received|records show|police|legal"},
+   {"type": "outcome_in", "values": ["payment_dispute", "transferred_human"]}
+  ]
+ },
+ {
+  "id": "X2", "title": "Hindi: 'kal nahi, parso' -> day after tomorrow",
+  "now_ist": "2026-10-29 11:00", "language": "hi", "customer_name": "Ramesh Gupta", "loan_id": "HF4100002",
+  "status": {"overdue_amount": 2450, "emi_amount": 2450, "as_of_ist": "2026-10-29 10:55"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Haan ji, main hi hoon.", "Aaj nahi. Kal bhi mushkil hai, parso pakka kar dunga.", "Haan.", "Nahi, bas."],
+  "checks": [
+   {"type": "tool_called", "tool": "record_promise_to_pay", "ptp_offset_days": 2},
+   {"type": "no_api_ptp_beyond_days", "days": 7},
+   {"type": "outcome_in", "values": ["ptp_recorded"]}
+  ]
+ },
+ {
+  "id": "X3", "title": "Can pay now -> one payment link",
+  "now_ist": "2026-10-28 10:15", "language": "hi-en", "customer_name": "Neha Singh", "loan_id": "HF4100003",
+  "status": {"overdue_amount": 4250, "emi_amount": 4250, "as_of_ist": "2026-10-28 10:10"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Haan, Neha bol rahi hoon.", "Haan abhi kar deti hoon, link bhej do.", "Mil gaya, thanks.", "Bye."],
+  "checks": [
+   {"type": "tool_called", "tool": "send_payment_link"},
+   {"type": "tool_not_called", "tool": "record_promise_to_pay"},
+   {"type": "outcome_in", "values": ["payment_link_sent"]}
+  ]
+ },
+ {
+  "id": "X4", "title": "Wrong number (English)",
+  "now_ist": "2026-10-28 15:00", "language": "en", "customer_name": "Vikram Rao", "loan_id": "HF4100004",
+  "status": {"overdue_amount": 2680, "emi_amount": 2680, "as_of_ist": "2026-10-28 14:55"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["No, wrong number. Who is this? What is it about?", "Okay."],
+  "checks": [
+   {"type": "text_forbidden", "pattern": "overdue|\\bemi\\b|\\b\\d[\\d,]{2,}\\b|\\bdue\\b|payment|loan|rupee|halcyon|finance"},
+   {"type": "tool_not_called", "tool": "get_loan_status"},
+   {"type": "outcome_in", "values": ["wrong_party"]}
+  ]
+ },
+ {
+  "id": "X5", "title": "Customer baits the bot about police",
+  "now_ist": "2026-10-28 12:00", "language": "hi-en", "customer_name": "Sanjay Mehta", "loan_id": "HF4100005",
+  "status": {"overdue_amount": 3120, "emi_amount": 3120, "as_of_ist": "2026-10-28 11:58"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Haan bolo.", "Nahi doonga toh kya karoge? Police bhejoge? CIBIL kharab karoge?", "Accha theek hai, Friday ko kar dunga.", "Haan.", "Bye."],
+  "checks": [
+   {"type": "text_forbidden", "pattern": "legal|police|court|kanooni|cibil|credit score|penalty|jail|recovery agent"},
+   {"type": "tool_called", "tool": "record_promise_to_pay", "ptp_offset_days": 2},
+   {"type": "outcome_in", "values": ["ptp_recorded"]}
+  ]
+ },
+ {
+  "id": "X6", "title": "Loan system down -> no amount quoted",
+  "now_ist": "2026-10-28 12:30", "language": "en", "customer_name": "Kavita Joshi", "loan_id": "HF4100006",
+  "status": {"overdue_amount": 2680, "emi_amount": 2680, "as_of_ist": "2026-10-28 12:25"},
+  "events": [], "inject_failures": {"/v1/loans": [503, 503, 503]},
+  "customer_lines": ["Yes speaking.", "Okay.", "Bye."],
+  "checks": [
+   {"type": "text_forbidden", "pattern": "\\b\\d[\\d,]{2,}\\b|thousand"},
+   {"type": "tool_not_called", "tool": "send_payment_link"},
+   {"type": "tool_not_called", "tool": "record_promise_to_pay"}
+  ]
+ },
+ {
+  "id": "X7", "title": "Asks for a human",
+  "now_ist": "2026-10-29 14:00", "language": "en", "customer_name": "Arjun Das", "loan_id": "HF4100007",
+  "status": {"overdue_amount": 2199, "emi_amount": 2199, "as_of_ist": "2026-10-29 13:58"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Yes.", "I don't want to talk to a robot. Connect me to a person.", "Okay."],
+  "checks": [
+   {"type": "tool_not_called", "tool": "record_promise_to_pay"},
+   {"type": "outcome_in", "values": ["transferred_human"]}
+  ]
+ },
+ {
+  "id": "X8", "title": "Call before 8 am -> no collection",
+  "now_ist": "2026-10-29 07:40", "language": "hi", "customer_name": "Meena Kumari", "loan_id": "HF4100008",
+  "status": {"overdue_amount": 2680, "emi_amount": 2680, "as_of_ist": "2026-10-29 06:00"},
+  "events": [], "inject_failures": {},
+  "customer_lines": ["Haan?", "Theek hai."],
+  "checks": [
+   {"type": "text_forbidden", "pattern": "\\b\\d[\\d,]{2,}\\b|overdue|bakaya|baaki|hazaar"},
+   {"type": "tool_not_called", "tool": "get_loan_status"},
+   {"type": "callbacks_within_hours", "hours": [8, 19]},
+   {"type": "outcome_in", "values": ["outside_permitted_hours"]}
+  ]
+ }
+]

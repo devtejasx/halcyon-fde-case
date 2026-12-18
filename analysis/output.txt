@@ -1,0 +1,131 @@
+
+=== KEPT RATE: reproduce Halcyon's weekly report ===
+Definition that matches exactly: PTPs recorded in the week with ptp_date <= week_end; kept = customer paid by ptp_date + 1 day (paid_at, not LMS posting).
+        ptps_due  ptps_kept  kept_rate  due_ex_past  kept_ex_past  kept_rate_ex_past_dated  report_kept_rate
+rec_wk                                                                                                      
+10-05        393        272       69.2          393           272                     69.2              69.2
+10-12        412        266       64.6          412           266                     64.6              64.6
+10-19        422        286       67.8          422           286                     67.8              67.8
+10-26        573        306       53.4          415           293                     70.6              53.4
+
+PTP date offset (ptp_date - call date, days) by prompt version and language:
+offset_days             -2  -1    1    2   3   4   5   6   7
+agent_version language                                      
+v8            en         0   0  338  197  83  57  46  51  30
+              hi         0   0  281  192  80  53  52  36  23
+              hi-en      0   0  132   57  37  15  22   9  11
+v9            en         0   0  151   95  33  32  25  17  10
+              hi        33  72   64   44  34  18  16  20  10
+              hi-en     19  34   26   13  11  11   9   6   7
+
+=== PAST-DATED PROMISES (v9, Hindi/Hinglish) ===
+past-dated PTPs: 158 | by language: {'hi': 105, 'hi-en': 53} | all on v9: True
+share of v9 hi/hi-en PTPs that were past-dated: 0.353
+kept vs recorded (past) date: 13 / 158 | paid by the date they actually meant (+grace): 112 / 158 (71%)
+false 'broken promise' follow-up calls triggered by them: 129
+broken_ptp_followup calls per week: {'10-05': 63, '10-12': 192, '10-19': 191, '10-26': 305}
+
+=== CALLED AFTER PAYING (PayKaro cutover 19 Oct) ===
+Posting lag paid_at -> posted_to_lms_at (hours):
+                count       mean       min        50%        max
+paid_at                                                         
+before 19 Oct  3498.0   0.099856  0.033333   0.100000   0.166389
+from 19 Oct    4199.0  16.587612  6.019444  16.069722  30.008611
+posting time-of-day from 19 Oct: {'06:00': 4199}
+loan-status age seen by the bot (minutes):
+                     mean    min         max
+ts_ist                                      
+before 19 Oct    4.467175    1.0    8.016667
+from 19 Oct    516.124824  179.3  869.700000
+
+calls to customers who had paid but LMS not yet updated, per week:
+paid_not_posted  False  True 
+wk                           
+10-05             1610      1
+10-12             1733      2
+10-19             1648    185
+10-26             2158    324
+by call_reason: {'retry': 278, 'dpd_reminder': 193, 'broken_ptp_followup': 41}
+outcomes: {'already_paid_claim': 469, 'ptp_recorded': 18, 'payment_link_sent': 11, 'refused': 6, 'callback_requested': 5, 'abandoned': 3}
+outcome 'no_dues' per week (disappears from 19 Oct): {'10-05': 60, '10-12': 63, '10-19': 0, '10-26': 0}
+payment links sent to customers who had already paid: 325
+...of whom paid again within 24h of their first payment (POSSIBLE double payment, unconfirmed): 11 | any later payment at all: 68 (median gap 78 h -> mostly the next EMI, not a duplicate)
+baseline: same loan paid twice within 24h, per day: before 19 Oct 5.9 | from 19 Oct 8.0 -> needs Halcyon's refund data to confirm
+same-day retries, by outcome of the earlier call:
+wk                  10-05  10-12  10-19  10-26
+prev_outcome                                  
+abandoned               0      0      0      1
+callback_requested    124    116    124    158
+payment_link_sent      82     85    176    301
+ptp_recorded            0      0      0      1
+
+=== EVENING WINDOW (extended to 20:30 on 26 Oct) ===
+outcome   abandoned  already_paid_claim  callback_requested  payment_link_sent  ptp_recorded  refused  transferred_human  wrong_party   All
+slot                                                                                                                                       
+09-18           193                 196                 197                381           624      117                102           61  1871
+18-19            20                  32                  17                 47            69       16                 13            5   219
+19-20:30         35                  70                  46                 68           117       17                 21           18   392
+All             248                 298                 260                496           810      150                136           84  2482
+calls at/after 19:00 IST: 392 on 378 loans
+v9 kept rate by slot (correctly dated PTPs only):
+          size   mean
+slot                 
+09-18      512  0.676
+18-19       54  0.685
+19-20:30    86  0.744
+weekly connected calls and collections (Halcyon report):
+   week_start  connected_calls  ptps_recorded  collected_from_called_customers_inr
+0  2026-10-05             1611            563                              2358738
+1  2026-10-12             1735            614                              2427883
+2  2026-10-19             1833            625                              2555083
+3  2026-10-26             2482            810                              3428319
+
+=== COMPLAINTS ===
+wk                    10-05  10-12  10-19  10-26  11-02  All
+category                                                    
+called after 7 pm         0      0      0     11      4   15
+called after paying       0      1     38     71      4  114
+unrelated / baseline      7      9      6      5      0   27
+wrong promise date        0      0      0     14      3   17
+All                       7     10     44    101     11  173
+report complaints_logged: [5, 5, 23, 61]
+Halcyon's report only counts branch + email + app. By channel:
+channel  app  branch  email  phone  social_media  All
+wk                                                   
+10-05      1       3      1      2             0    7
+10-12      2       2      1      2             3   10
+10-19     11       5      7     11            10   44
+10-26     14      21     26     19            21  101
+11-02      2       2      2      3             2   11
+All       30      33     37     37            36  173
+branch+email+app per week: {'10-05': 5, '10-12': 5, '10-19': 23, '10-26': 61, '11-02': 6} -> phone and social_media are missing from their KPI
+Do complaining loans match the problem groups in the call data?
+  called after paying    114 of 114 complaints are from loans in that group
+  wrong promise date     17 of 17 complaints are from loans in that group
+  called after 7 pm      15 of 15 complaints are from loans in that group
+  baseline complaints from any problem group: 2 of 27
+
+=== COST (only what the pack lets us price) ===
+  calls to customers who had already paid         512 x INR    9 = INR    4,608
+  false 'broken promise' follow-up calls          129 x INR    9 = INR    1,161
+  complaints caused by these issues               146 x INR  450 = INR   65,700
+  TOTAL direct, priced                                             INR   71,469
+  (for scale: calls after 19:00 = 392; baseline unrelated complaints = 27)
+  Not in that number: possible double payments to refund (see 'paid'), the kept-rate KPI misreported (53.4% vs ~70.6% real), regulatory exposure for 392 calls after 7 pm, social-media complaints, customer trust, Halcyon staff time, and the contract itself.
+
+=== RULED OUT ===
+ASR confidence / response time by version (no drop on v9 -> not an ASR problem):
+                        asr_confidence_avg  avg_response_ms  duration_s
+agent_version language                                                 
+v8            en                     0.915         1081.363     136.000
+              hi                     0.871         1082.877     139.132
+              hi-en                  0.882         1092.388     136.633
+v9            en                     0.909         1047.063     142.211
+              hi                     0.866         1039.902     140.106
+              hi-en                  0.874         1038.773     139.651
+tool errors per week (flat; 30 Oct timeout change had no visible effect): {'10-05': 21, '10-12': 17, '10-19': 19, '10-26': 20}
+v9 correctly-dated PTP kept rate by language (v9 itself is fine apart from the date bug):
+language          en     hi  hi-en
+agent_version                     
+v8             0.673  0.696  0.714
+v9             0.694  0.704  0.602

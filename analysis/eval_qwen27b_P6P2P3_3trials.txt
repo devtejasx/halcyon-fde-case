@@ -1,0 +1,5 @@
+P2     Hindi 'kal' means tomorrow                              3/3
+P3     Hinglish 'parso' means day after tomorrow               3/3
+P6     Promise too far out, then negotiated within 7 days      3/3
+
+TOTAL 9/9 trials passed; scenarios fully passing: 3/3

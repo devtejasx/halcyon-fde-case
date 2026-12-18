@@ -1,0 +1,17 @@
+ticket_id,raised_on,raised_by,description,status
+HAL-1121,2026-10-06,Halcyon Collections Ops,Some customers say the new voice speaks too fast in Hindi.,Closed - TTS rate adjusted
+HAL-1129,2026-10-08,Halcyon Collections Ops,Need DPD bucket filter on dashboard.,Closed
+HAL-1140,2026-10-11,Halcyon IT,Planned maintenance on loan management system Sunday 02:00-04:00.,Closed
+HAL-1152,2026-10-14,Halcyon Collections Ops,Payment link SMS should mention Halcyon brand name.,Closed - template updated 15 Oct
+HAL-1158,2026-10-16,Halcyon IT,FYI: Halcyon is moving payment collection to a new payment gateway partner (PayKaro) from 19 Oct. Settlement and posting of payments to the loan management system will move to PayKaro's daily reconciliation file. PayKaro also exposes a real-time payment events API (/v2/payment-events) which we can share keys for if useful. No change to the existing loan status API contract - no action needed from Blue Machines.,Closed - informational
+HAL-1163,2026-10-18,Halcyon Collections Ops,Customer asked for Tamil language support.,Open - backlog
+HAL-1171,2026-10-21,Halcyon Collections Ops,Several customers say they are getting calls after paying. Please check if your dialer is using old lists.,Open
+HAL-1176,2026-10-22,Halcyon Collections Ops,Bot interrupted customer before they finished speaking (recording attached).,Closed - endpointing tuned 22 Oct
+HAL-1180,2026-10-23,Halcyon IT,NACH presentation file delayed by 1 day due to bank holiday.,Closed
+HAL-1187,2026-10-24,Halcyon Collections Head,Connect rates are much better in the evening. Please extend calling to 8:30 pm from Monday. Our competitors call till 9.,Closed - deployed 26 Oct
+HAL-1193,2026-10-27,Halcyon Collections Ops,Amount read out as 'two thousand one hundred ninety nine point zero zero rupees' - sounds robotic.,Open
+HAL-1198,2026-10-28,Halcyon Collections Ops,Hindi customers say the bot told them they broke a promise they never made. Possibly ASR mishearing Hindi?,Open
+HAL-1202,2026-10-29,Halcyon IT,Request: share call recordings via SFTP instead of dashboard download.,Open
+HAL-1205,2026-10-30,Halcyon Compliance,Please confirm the bot follows our Fair Practices Code for collections. Internal audit next month.,Open
+HAL-1209,2026-10-31,Halcyon Collections Ops,Follow-up call volume has increased a lot. Are we calling the same customers multiple times?,Open
+HAL-1211,2026-11-01,Halcyon Collections Ops,Customer says bot did not understand loan number with letters.,Open

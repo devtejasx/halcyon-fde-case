@@ -32,7 +32,7 @@ class FakeLLM:
         self.seen = []
         self.n = 0
 
-    def __call__(self, messages, tools=None, temperature=0.2):
+    def __call__(self, messages, tools=None, temperature=0.2, max_tokens=None):
         self.seen.append(messages)
         step = self.steps.pop(0) if self.steps else "ok"
         if isinstance(step, str):

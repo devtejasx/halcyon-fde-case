@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halcyon Finance · AI collections call</title>
+<style>
+  :root {
+    --bg: #0d1422; --panel: #131c2e; --panel2: #18233a; --line: #24324f; --text: #e8edf6; --muted: #8fa0bd;
+    --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --blue: #60a5fa; --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  button { font-family: inherit; cursor: pointer; }
+  .app { display: grid; grid-template-columns: 420px 1fr; gap: 28px; height: 100%; padding: 24px 28px; }
+  header.top { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; margin-bottom: -8px; }
+  header.top h1 { font-size: 19px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .model { margin-left: auto; font-size: 12px; color: var(--muted); border: 1px solid var(--line);
+    padding: 4px 10px; border-radius: 999px; }
+  header.top .model b { color: var(--green); font-weight: 600; }
+
+  /* ---------------- phone */
+  .phone { position: relative; height: calc(100vh - 92px); min-height: 640px; max-height: 860px; border-radius: 38px;
+    background: linear-gradient(180deg, #101a2e 0%, #0a1120 100%); border: 1px solid #2a3a5c;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 6px #070c17; overflow: hidden; display: flex; flex-direction: column; }
+  .notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 120px; height: 24px;
+    background: #070c17; border-radius: 14px; z-index: 5; }
+  .screen { display: none; flex: 1; flex-direction: column; padding: 46px 22px 22px; min-height: 0; }
+  .screen.on { display: flex; }
+
+  /* picker */
+  .picker h2 { font-size: 22px; margin: 6px 0 4px; }
+  .picker p.lead { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .presets { display: grid; gap: 8px; overflow-y: auto; padding-right: 4px; flex: 1; min-height: 0; }
+  .preset { text-align: left; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 14px; padding: 10px 12px; transition: border-color .15s, transform .15s; }
+  .preset:hover { border-color: var(--green); transform: translateY(-1px); }
+  .preset .t { font-weight: 600; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .preset .h { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .lang { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: #22314f; color: #c9d6ee; font-weight: 600; }
+  details.custom { margin-top: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+  details.custom summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+  .form label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+  .form input, .form select { background: #0c1424; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 8px; font-size: 13px; }
+  .form .full { grid-column: 1 / -1; }
+  .btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; }
+  .btn.green { background: var(--green); color: #052e14; }
+
+  /* ringing */
+  .ring { align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .avatar { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; font-weight: 700;
+    background: linear-gradient(135deg, #2b4b86, #1b2d52); border: 2px solid #3b5a96; position: relative; }
+  .ringing .avatar::before, .ringing .avatar::after { content: ""; position: absolute; inset: -10px; border-radius: 50%;
+    border: 2px solid rgba(34,197,94,.55); animation: pulse 1.6s ease-out infinite; }
+  .ringing .avatar::after { animation-delay: .8s; }
+  @keyframes pulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+  .ring .who { font-size: 24px; font-weight: 650; margin-top: 14px; }
+  .ring .what { color: var(--muted); font-size: 14px; }
+
+  /* call */
+  .callhead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .callhead .avatar { width: 46px; height: 46px; font-size: 17px; border-width: 1px; }
+  .callhead .n { font-weight: 650; font-size: 16px; }
+  .callhead .s { color: var(--muted); font-size: 12px; }
+  .callhead .timer { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--green); font-weight: 600; font-size: 14px; }
+  .chat { flex: 1; overflow-y: auto; padding: 14px 2px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .msg { max-width: 86%; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.42; position: relative; }
+  .msg.agent { background: #1d2a45; border-top-left-radius: 4px; align-self: flex-start; }
+  .msg.cust { background: #14532d; border-top-right-radius: 4px; align-self: flex-end; }
+  .msg.interim { opacity: .6; font-style: italic; }
+  .msg .meta { display: flex; gap: 6px; align-items: center; margin-top: 5px; font-size: 10.5px; color: var(--muted); }
+  .badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; letter-spacing: .3px; }
+  .badge.rule { background: rgba(245,158,11,.16); color: var(--amber); }
+  .badge.ai { background: rgba(96,165,250,.16); color: var(--blue); }
+  .badge.both { background: rgba(167,139,250,.16); color: var(--violet); }
+  .typing { align-self: flex-start; background: #1d2a45; border-radius: 16px; padding: 10px 14px; font-size: 12px; color: var(--muted);
+    display: flex; gap: 8px; align-items: center; }
+  .dots span { display: inline-block; width: 6px; height: 6px; margin: 0 1px; border-radius: 50%; background: var(--muted);
+    animation: blink 1.2s infinite both; }
+  .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .status { text-align: center; font-size: 12.5px; color: var(--muted); min-height: 18px; margin: 6px 0 10px; }
+  .status.listen { color: var(--red); }
+  .typebar { display: flex; gap: 6px; margin-bottom: 12px; }
+  .typebar input { flex: 1; background: #0c1424; border: 1px solid var(--line); color: var(--text); border-radius: 12px;
+    padding: 9px 12px; font-size: 14px; }
+  .typebar button { background: #22314f; color: var(--text); border: 0; border-radius: 12px; padding: 0 14px; font-weight: 600; }
+  .controls { display: flex; justify-content: space-around; align-items: center; }
+  .ctrl { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .round { width: 58px; height: 58px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #22314f; color: var(--text); }
+  .round svg { width: 24px; height: 24px; }
+  .round.mic { width: 74px; height: 74px; background: var(--green); color: #052e14; }
+  .round.mic.live { background: var(--red); color: white; animation: micpulse 1.2s ease-in-out infinite; }
+  @keyframes micpulse { 50% { box-shadow: 0 0 0 12px rgba(239,68,68,.18); } }
+  .round.mic:disabled { background: #2a3a5c; color: #6c7d9b; cursor: not-allowed; }
+  .round.end { background: var(--red); color: white; }
+  .round.off { opacity: .45; }
+  .langswitch { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .langswitch button { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; font-size: 11.5px; padding: 3px 10px; }
+  .langswitch button.sel { border-color: var(--green); color: var(--text); }
+
+  /* ended */
+  .ended { align-items: center; justify-content: center; text-align: center; gap: 12px; }
+  .ended .big { font-size: 22px; font-weight: 650; }
+  .outcome { font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(34,197,94,.14); color: var(--green); }
+  .ended .facts { color: var(--muted); font-size: 13px; line-height: 1.6; max-width: 320px; }
+
+  /* ---------------- panel */
+  .panel { display: flex; flex-direction: column; min-height: 0; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 650; }
+  .facts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .fact .k { font-size: 11px; color: var(--muted); }
+  .fact .v { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .sit { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .sit.OVERDUE { background: rgba(245,158,11,.15); color: var(--amber); }
+  .sit.PAID_PENDING_POSTING { background: rgba(34,197,94,.15); color: var(--green); }
+  .sit.UNAVAILABLE, .sit.HARDSHIP { background: rgba(239,68,68,.15); color: #fca5a5; }
+  .sit.none { background: #22314f; color: var(--muted); }
+  .timeline { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  .ev { display: grid; grid-template-columns: 74px 1fr; gap: 10px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--panel2); border-left: 3px solid var(--line); }
+  .ev .kind { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .ev.tool { border-left-color: var(--blue); } .ev.tool .kind { color: var(--blue); }
+  .ev.rule { border-left-color: var(--amber); } .ev.rule .kind { color: var(--amber); }
+  .ev.save { border-left-color: var(--green); } .ev.save .kind { color: var(--green); }
+  .ev.end { border-left-color: var(--violet); } .ev.end .kind { color: var(--violet); }
+  .ev .d { color: var(--muted); font-size: 12px; margin-top: 2px; word-break: break-word; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #3b1d1d; border: 1px solid #7f2d2d;
+    color: #fecaca; padding: 10px 16px; border-radius: 12px; font-size: 13px; display: none; max-width: 640px; z-index: 50; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } .phone { height: 720px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Halcyon Finance · AI collections call</h1>
+    <span class="sub">Speak as the customer. The agent answers by voice.</span>
+    <span class="model" id="model">model: …</span>
+  </header>
+
+  <!-- ============ PHONE -->
+  <div class="phone">
+    <div class="notch"></div>
+
+    <section class="screen picker on" id="s-pick">
+      <h2>Start a call</h2>
+      <p class="lead">Pick a situation. You are the customer; the agent calls you.</p>
+      <div class="presets" id="presets"></div>
+      <details class="custom">
+        <summary>Custom call</summary>
+        <div class="form">
+          <label class="full">Customer name<input id="c-name" value="Sunil Kumar"></label>
+          <label>Language<select id="c-lang"><option value="hi">Hindi</option><option value="hi-en">Hinglish</option><option value="en">English</option></select></label>
+          <label>Overdue (₹)<input id="c-overdue" type="number" value="2680"></label>
+          <label>Call time (IST)<input id="c-now" value="2026-10-27 11:00"></label>
+          <label>Record updated at<input id="c-asof" placeholder="5 min before call"></label>
+          <label>Paid via PayKaro at<input id="c-paid" placeholder="none"></label>
+          <label>Loan system<select id="c-down"><option value="">working</option><option value="1">down</option></select></label>
+        </div>
+        <button class="btn green" id="c-start">Start custom call</button>
+      </details>
+    </section>
+
+    <section class="screen ring" id="s-ring">
+      <div class="avatar" id="ring-av">SK</div>
+      <div class="who" id="ring-name">Sunil Kumar</div>
+      <div class="what" id="ring-what">Halcyon Finance is calling…</div>
+    </section>
+
+    <section class="screen" id="s-call">
+      <div class="callhead">
+        <div class="avatar" id="call-av">SK</div>
+        <div><div class="n" id="call-name">Sunil Kumar</div><div class="s">Halcyon Finance · AI agent · <span id="call-lang">Hindi</span></div></div>
+        <div class="timer" id="timer">00:00</div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="status" id="status"></div>
+      <div class="langswitch" id="langswitch" title="Which language your microphone listens for">
+        <button data-l="en-IN">Mic: English / Hinglish</button><button data-l="hi-IN">Mic: हिंदी</button>
+      </div>
+      <div class="typebar"><input id="typed" placeholder="…or type what the customer says, then Enter"><button id="send">Send</button></div>
+      <div class="controls">
+        <div class="ctrl"><button class="round" id="spk" title="Agent voice on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>Speaker</div>
+        <div class="ctrl"><button class="round mic" id="mic" title="Talk (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><span id="mic-label">Tap to talk</span></div>
+        <div class="ctrl"><button class="round" id="hands" title="Listen automatically after the agent speaks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg></button>Auto-listen</div>
+        <div class="ctrl"><button class="round end" id="end" title="Hang up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-3.2 0-6.2.8-8.9 2.3-.7.4-1 1.2-.8 2l.7 2.4c.2.8 1 1.3 1.8 1.1l3-.7c.7-.2 1.2-.8 1.2-1.5v-1.7c2-.6 4-.6 6 0v1.7c0 .7.5 1.3 1.2 1.5l3 .7c.8.2 1.6-.3 1.8-1.1l.7-2.4c.2-.8-.1-1.6-.8-2C18.2 9.8 15.2 9 12 9z"/></svg></button>End</div>
+      </div>
+    </section>
+
+    <section class="screen ended" id="s-end">
+      <div class="big">Call ended</div>
+      <div class="outcome" id="end-outcome">ptp_recorded</div>
+      <div class="facts" id="end-facts"></div>
+      <button class="btn green" id="again">New call</button>
+    </section>
+  </div>
+
+  <!-- ============ BEHIND THE SCENES -->
+  <div class="panel">
+    <div class="card">
+      <h3>Account (from Halcyon + PayKaro, read by code)</h3>
+      <div class="facts-grid">
+        <div class="fact"><div class="k">Situation</div><div class="v"><span class="sit none" id="f-sit">waiting</span></div></div>
+        <div class="fact"><div class="k">Overdue on record</div><div class="v" id="f-due">–</div></div>
+        <div class="fact"><div class="k">Record updated</div><div class="v" id="f-asof">–</div></div>
+        <div class="fact"><div class="k">PayKaro payments</div><div class="v" id="f-paid">–</div></div>
+        <div class="fact"><div class="k">Identity</div><div class="v" id="f-id">–</div></div>
+        <div class="fact"><div class="k">Promise pending</div><div class="v" id="f-pend">–</div></div>
+        <div class="fact"><div class="k">Saved at Halcyon</div><div class="v" id="f-saved">–</div></div>
+        <div class="fact"><div class="k">Outcome</div><div class="v" id="f-out">–</div></div>
+      </div>
+    </div>
+    <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:0">
+      <h3>Behind the scenes</h3>
+      <div class="legend" style="margin-bottom:10px">
+        <span><span class="badge rule">RULE</span> fixed line or decision in code</span>
+        <span><span class="badge ai">AI</span> written by the local model</span>
+        <span><span class="badge both">AI+RULE</span> both</span>
+      </div>
+      <div class="timeline" id="timeline"><div class="empty">Start a call to see every lookup, rule and save as it happens.</div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LANG_NAME = { en: "English", hi: "Hindi", "hi-en": "Hinglish" };
+const TOOL_LABEL = {
+  get_loan_status: "Checked the loan record", get_payment_events: "Checked PayKaro real-time payments",
+  record_promise_to_pay: "Saved the promise at Halcyon", send_payment_link: "Sent a payment link (SMS)",
+  schedule_callback: "Booked a callback", transfer_to_human: "Transferred to a human officer", end_call: "Ended the call",
+};
+const S = { session: null, lang: "en", recLang: "en-IN", speaker: true, hands: true, listening: false, busy: false,
+            ended: false, t0: 0, timer: null, rec: null, evSeen: 0, voices: [], customer: null };
+
+// ------------------------------------------------------------------ helpers
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 7000); }
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function initials(n) { return (n || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase(); }
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function status(text, cls) { const s = $("status"); s.textContent = text || ""; s.className = "status" + (cls ? " " + cls : ""); }
+
+// ------------------------------------------------------------------ ringing tone (Web Audio)
+function ringTone(seconds) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination);
+    [440, 480].forEach(f => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); o.stop(ctx.currentTime + seconds); });
+    for (let t = 0; t < seconds; t += 3) { g.gain.setValueAtTime(0.06, ctx.currentTime + t); g.gain.setValueAtTime(0, ctx.currentTime + t + 1.2); }
+    setTimeout(() => ctx.close(), seconds * 1000 + 300);
+  } catch (e) {}
+}
+
+// ------------------------------------------------------------------ voice out (speechSynthesis)
+function pickVoice() {
+  const v = S.voices;
+  const prefer = (fn) => v.find(fn);
+  return prefer(x => /en-IN/i.test(x.lang) && /female|heera|neerja|swara|veena|google/i.test(x.name))
+      || prefer(x => /en-IN/i.test(x.lang)) || prefer(x => /hi-IN/i.test(x.lang)) || prefer(x => /^en/i.test(x.lang)) || null;
+}
+if ("speechSynthesis" in window) { const load = () => S.voices = speechSynthesis.getVoices(); load(); speechSynthesis.onvoiceschanged = load; }
+function speak(text, then) {
+  if (!S.speaker || !("speechSynthesis" in window) || !text) { then && then(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/₹/g, "rupees "));
+  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-IN"; }
+  u.rate = 1.0; u.pitch = 1.05;
+  u.onend = () => { status(""); then && then(); };
+  u.onerror = () => { status(""); then && then(); };
+  status("Agent speaking…");
+  speechSynthesis.speak(u);
+}
+
+// ------------------------------------------------------------------ voice in (SpeechRecognition)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function setMic(live) { S.listening = live; $("mic").classList.toggle("live", live); $("mic-label").textContent = live ? "Listening… tap to stop" : "Tap to talk"; }
+function listen() {
+  if (S.ended || S.busy) return;
+  if (!SR) { toast("Voice input needs Chrome or Edge. You can still type below."); return; }
+  if (S.listening) { S.rec && S.rec.stop(); return; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const rec = new SR(); S.rec = rec;
+  rec.lang = S.recLang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  let finalText = "", bubble = null;
+  rec.onstart = () => { setMic(true); status("Listening… speak as the customer", "listen"); };
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    const shown = (finalText + " " + interim).trim();
+    if (!bubble) { bubble = addMsg("cust", shown, { interim: true }); } else { bubble.querySelector(".txt").textContent = shown; }
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Microphone blocked. Allow the microphone for this page (lock icon in the address bar), or type instead.");
+    else if (e.error === "network") toast("Voice recognition needs internet (Chrome sends audio to its speech service). Type instead, or reconnect.");
+    else if (e.error !== "no-speech" && e.error !== "aborted") toast("Microphone error: " + e.error);
+  };
+  rec.onend = () => {
+    setMic(false); status("");
+    const text = finalText.trim();
+    if (bubble) bubble.remove();
+    if (text) send(text);
+  };
+  rec.start();
+}
+
+// ------------------------------------------------------------------ chat
+function addMsg(who, text, opt = {}) {
+  const d = document.createElement("div");
+  d.className = "msg " + who + (opt.interim ? " interim" : "");
+  d.innerHTML = '<div class="txt"></div>';
+  d.querySelector(".txt").textContent = text;
+  if (opt.source || opt.heard || opt.seconds != null) {
+    const m = document.createElement("div"); m.className = "meta";
+    if (opt.source) { const b = document.createElement("span"); const k = opt.source === "ai" ? "ai" : opt.source === "rule" ? "rule" : "both";
+      b.className = "badge " + k; b.textContent = opt.source.toUpperCase(); m.appendChild(b); }
+    if (opt.seconds != null && opt.source !== "rule") { const s = document.createElement("span"); s.textContent = opt.seconds + " s"; m.appendChild(s); }
+    if (opt.heard) { const h = document.createElement("span"); h.textContent = "agent read: “" + opt.heard + "”"; m.appendChild(h); }
+    d.appendChild(m);
+  }
+  $("chat").appendChild(d); $("chat").scrollTop = 1e9;
+  return d;
+}
+function thinking(on) {
+  let t = $("typing");
+  if (on && !t) {
+    t = document.createElement("div"); t.id = "typing"; t.className = "typing";
+    t.innerHTML = '<span class="dots"><span></span><span></span><span></span></span><span id="think-s">Agent is thinking…</span>';
+    $("chat").appendChild(t); $("chat").scrollTop = 1e9;
+    const t0 = Date.now(); t._h = setInterval(() => { const e = $("think-s"); if (e) e.textContent = "Agent is thinking… " + Math.round((Date.now() - t0) / 1000) + " s (local model)"; }, 1000);
+  } else if (!on && t) { clearInterval(t._h); t.remove(); }
+}
+function busy(b) { S.busy = b; $("mic").disabled = b || S.ended; $("send").disabled = b || S.ended; }
+
+const FILLERS = { en: ["One moment, please.", "Let me check that for you.", "Just a second."],
+                  hi: ["Ek second, kripya.", "Ek minute, main dekh rahi hoon.", "Bas ek second."],
+                  "hi-en": ["Ek second please.", "Ek minute, main check kar rahi hoon.", "Just a second."] };
+async function send(text) {
+  if (!text || S.ended || S.busy) return;
+  const bubble = addMsg("cust", text);
+  busy(true); thinking(true);
+  // a real agent fills the silence: if the local model is slow, say a short filler once
+  const filler = setTimeout(() => { const f = FILLERS[S.lang] || FILLERS.en; speak(f[Math.floor(Math.random() * f.length)]); }, 1500);
+  try {
+    const r = await api("/api/say", { session: S.session, text });
+    clearTimeout(filler);
+    thinking(false);
+    if (r.heard && r.heard !== text) { const m = document.createElement("div"); m.className = "meta"; m.textContent = "agent read: “" + r.heard + "”"; bubble.appendChild(m); }
+    renderPanel(r.panel);
+    if (r.reply) addMsg("agent", r.reply, { source: r.source, seconds: r.seconds });
+    busy(false);
+    afterReply(r.reply, r.panel);
+  } catch (e) { clearTimeout(filler); thinking(false); busy(false); toast(e.message); }
+}
+function afterReply(reply, panel) {
+  if (panel && panel.ended) { S.ended = true; busy(true); speak(reply, () => setTimeout(() => finish(panel), 600)); return; }
+  speak(reply, () => { if (S.hands && !S.ended) listen(); });
+}
+
+// ------------------------------------------------------------------ panel
+function renderPanel(p) {
+  if (!p) return;
+  const sit = p.situation || (p.identity === "wrong_person" ? "WRONG_PARTY" : null);
+  const se = $("f-sit"); se.textContent = sit ? sit.replace(/_/g, " ").toLowerCase() : "not checked yet"; se.className = "sit " + (sit || "none");
+  const a = p.account || {};
+  $("f-due").textContent = a.overdue_amount_on_record != null ? "₹" + Number(a.overdue_amount_on_record).toLocaleString("en-IN") : "–";
+  $("f-asof").textContent = a.record_updated_at_ist ? a.record_updated_at_ist.slice(11) + " IST" : "–";
+  $("f-paid").textContent = a.payments_found ? (a.payments_found.length ? a.payments_found.map(x => "₹" + x.amount + " at " + x.paid_at_ist.slice(11)).join(", ") : "none") : "–";
+  $("f-id").textContent = p.identity === "confirmed" ? "confirmed" : p.identity === "wrong_person" ? "someone else" : "not yet";
+  $("f-pend").textContent = p.pending_ptp || "–";
+  const st = p.stored || {};
+  $("f-saved").textContent = (st.promises && st.promises.length ? "promise " + st.promises[0].ptp_date : "") + (st.payment_links && st.payment_links.length ? " link sent" : "") || "nothing";
+  $("f-out").textContent = p.outcome || "–";
+  const tl = $("timeline");
+  if (tl.querySelector(".empty")) tl.innerHTML = "";
+  (p.tool_calls || []).forEach(t => {
+    const kind = t.name === "record_promise_to_pay" || t.name === "send_payment_link" ? "save" : (t.name === "end_call" || t.name === "transfer_to_human") ? "end" : "tool";
+    let d = JSON.stringify(t.args);
+    const r = t.result || {};
+    if (r.error) d += "  → " + r.error + (r.detail ? ": " + r.detail : "");
+    else if (t.name === "get_payment_events") d += "  → " + ((r.captured_payments || []).length ? JSON.stringify(r.captured_payments) : "no payments");
+    else if (t.name === "get_loan_status") d += "  → ₹" + r.overdue_amount + " overdue, record " + (r.status_age_minutes ?? "?") + " min old";
+    else if (r.ptp_id) d += "  → " + r.ptp_id + " " + r.status;
+    else if (r.link_id) d += "  → " + r.link_id;
+    addEv(kind, TOOL_LABEL[t.name] || t.name, d);
+  });
+  (p.events || []).slice(S.evSeen).forEach(e => addEv("rule", ruleText(e), e));
+  S.evSeen = (p.events || []).length;
+}
+function ruleText(e) {
+  const m = {
+    after_hours: "Outside 08:00–19:00: no collection, callback booked by code",
+    "identity:wrong_person": "Someone else answered: nothing disclosed, call closed by code",
+    "identity:override_third_party": "Model tried to confirm a third party: blocked",
+    hardship: "Hardship detected: collection stopped, handed to a human",
+    provoked: "Customer raised police/CIBIL: fixed neutral reply",
+    paid_detected_on_recheck: "PayKaro shows the customer has paid",
+  };
+  if (m[e]) return m[e];
+  if (e.startsWith("date_from_words:")) return "Code read the date from the customer's words (" + e.split(":")[1] + ") and read it back";
+  if (e.startsWith("date_outside_window:")) return "Date more than 7 days away: fixed reply asking for an earlier date";
+  if (e.startsWith("ptp_date_corrected:")) return "Model proposed a wrong date: corrected by code";
+  if (e.startsWith("guard:")) return "Reply blocked by a guard and rewritten";
+  if (e.startsWith("outcome:")) return "Outcome set from facts";
+  if (e.startsWith("backstop:")) return "Code closed the call the model left open";
+  if (e === "record_without_readback->propose") return "Model tried to save without a read-back: read-back first";
+  return e;
+}
+function addEv(kind, title, detail) {
+  const d = document.createElement("div"); d.className = "ev " + kind;
+  const label = { tool: "Lookup", rule: "Rule", save: "Saved", end: "End" }[kind];
+  d.innerHTML = '<div class="kind"></div><div><div class="t"></div><div class="d"></div></div>';
+  d.querySelector(".kind").textContent = label; d.querySelector(".t").textContent = title; d.querySelector(".d").textContent = detail;
+  $("timeline").appendChild(d); $("timeline").scrollTop = 1e9;
+}
+
+// ------------------------------------------------------------------ call lifecycle
+async function startCall(body, title) {
+  const name = body.name || (S.presets.find(p => p.id === body.preset) || {}).name || "Customer";
+  const lang = body.lang || (S.presets.find(p => p.id === body.preset) || {}).lang || "en";
+  S.lang = lang; S.recLang = lang === "hi" ? "hi-IN" : "en-IN"; S.ended = false; S.evSeen = 0;
+  $("ring-av").textContent = $("call-av").textContent = initials(name);
+  $("ring-name").textContent = $("call-name").textContent = name;
+  $("ring-what").textContent = "Halcyon Finance is calling… (" + (title || "custom") + ")";
+  $("call-lang").textContent = LANG_NAME[lang] || lang;
+  $("chat").innerHTML = ""; $("timeline").innerHTML = ""; markLang();
+  show("s-ring"); $("s-ring").classList.add("ringing"); ringTone(2.6);
+  const started = Date.now();
+  let r;
+  try { r = await api("/api/start", body); }
+  catch (e) { toast(e.message); show("s-pick"); return; }
+  const wait = Math.max(0, 2600 - (Date.now() - started));
+  setTimeout(() => {
+    $("s-ring").classList.remove("ringing");
+    S.session = r.session; S.customer = r.customer;
+    show("s-call"); S.t0 = Date.now(); clearInterval(S.timer);
+    S.timer = setInterval(() => { const s = Math.floor((Date.now() - S.t0) / 1000); $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500);
+    renderPanel(r.panel);
+    addMsg("agent", r.reply, { source: r.source });
+    busy(false);
+    afterReply(r.reply, r.panel);
+  }, wait);
+}
+function finish(panel) {
+  clearInterval(S.timer); if (S.rec) try { S.rec.abort(); } catch (e) {}
+  const p = panel || {};
+  $("end-outcome").textContent = (p.outcome || "hung up by customer").replace(/_/g, " ");
+  const st = p.stored || {};
+  const lines = ["Duration " + $("timer").textContent];
+  if (st.promises && st.promises.length) lines.push("Promise saved for " + st.promises[0].ptp_date + " (₹" + st.promises[0].amount + ")");
+  if (st.payment_links && st.payment_links.length) lines.push("Payment link sent");
+  if (p.call_log) lines.push("Call log: " + p.call_log.split(/[\\/]/).slice(-2).join("/"));
+  $("end-facts").innerHTML = lines.map(l => "<div></div>").join("");
+  [...$("end-facts").children].forEach((d, i) => d.textContent = lines[i]);
+  show("s-end");
+}
+async function hangUp() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  S.ended = true; busy(true);
+  let panel = null;
+  try { panel = (await api("/api/hangup", { session: S.session })).panel; } catch (e) {}
+  finish(panel || {});
+}
+function markLang() { document.querySelectorAll("#langswitch button").forEach(b => b.classList.toggle("sel", b.dataset.l === S.recLang)); }
+
+// ------------------------------------------------------------------ wiring
+$("mic").onclick = listen;
+$("send").onclick = () => { const v = $("typed").value.trim(); if (v) { $("typed").value = ""; send(v); } };
+$("typed").addEventListener("keydown", e => { if (e.key === "Enter") $("send").click(); });
+$("end").onclick = hangUp;
+$("again").onclick = () => { show("s-pick"); };
+$("spk").onclick = () => { S.speaker = !S.speaker; $("spk").classList.toggle("off", !S.speaker); if (!S.speaker && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("hands").onclick = () => { S.hands = !S.hands; $("hands").classList.toggle("off", !S.hands); };
+document.querySelectorAll("#langswitch button").forEach(b => b.onclick = () => { S.recLang = b.dataset.l; markLang(); });
+document.addEventListener("keydown", e => { if (e.key.toLowerCase() === "m" && document.activeElement !== $("typed") && $("s-call").classList.contains("on")) listen(); });
+$("c-start").onclick = () => startCall({
+  name: $("c-name").value, lang: $("c-lang").value, overdue: $("c-overdue").value, now: $("c-now").value,
+  as_of: $("c-asof").value, paid_at: $("c-paid").value, loan_down: !!$("c-down").value }, "custom");
+
+(async () => {
+  try {
+    const r = await api("/api/presets");
+    S.presets = r.presets;
+    $("model").innerHTML = "model: <b></b> · local Ollama, no API key"; $("model").querySelector("b").textContent = r.model;
+    const box = $("presets");
+    r.presets.forEach(p => {
+      const b = document.createElement("button"); b.className = "preset";
+      b.innerHTML = '<div class="t"><span class="ti"></span><span class="lang"></span></div><div class="h"></div>';
+      b.querySelector(".ti").textContent = p.title; b.querySelector(".lang").textContent = LANG_NAME[p.lang];
+      b.querySelector(".h").textContent = p.name + " · " + p.now.slice(11) + " · try: " + p.hint;
+      b.onclick = () => startCall({ preset: p.id }, p.title);
+      box.appendChild(b);
+    });
+  } catch (e) { toast("Server not reachable: " + e.message); }
+  if (!SR) toast("This browser has no voice input. Use Chrome or Edge for the microphone; typing works everywhere.");
+})();
+</script>
+</body>
+</html>

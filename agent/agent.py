@@ -40,6 +40,7 @@ from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kep
 PROMPT_FILE = Path(__file__).parent / "prompts" / "v10.md"
 MAX_TOOL_ROUNDS = 6
 MAX_GUARD_RETRIES = 2
+MAX_REPLY_TOKENS = 220      # phone turns are short; also bounds the wait on a CPU-only local model
 
 CALL_WINDOW = (dtime(8, 0), dtime(19, 0))          # hard regulatory limit for collection calls
 CALLBACK_WINDOW = (dtime(9, 0), dtime(18, 30))     # inside the dialer's own window, with room to talk
@@ -213,6 +214,7 @@ class Agent:
         self.pending_ptp: date | None = None
         self.pending_at = 0
         self.turn_tail: str | None = None     # a fixed line the code adds to the end of this turn
+        self.last_reply_source = "rule"       # "rule" (fixed line in code), "ai" (model) or "ai+rule"
         self.situation: str | None = None
         self.ptp_result: dict | None = None
         self.link_result: dict | None = None
@@ -260,6 +262,7 @@ class Agent:
             if not self._within_calling_hours():
                 return self._after_hours()
             text = self._line("greet")
+            self.last_reply_source = "rule"
             self.messages.append({"role": "user", "content": "[call connected]"})
             self.messages.append({"role": "assistant", "content": text})
             return text
@@ -349,6 +352,7 @@ class Agent:
         self.messages.append({"role": "system", "content": text})
 
     def _say(self, text: str) -> str:
+        self.last_reply_source = "rule"
         self.messages.append({"role": "assistant", "content": text})
         return text
 
@@ -431,11 +435,13 @@ class Agent:
         self.tools.run("end_call", {"outcome": "outside_permitted_hours",
                                     "note": f"connected at {local.strftime('%H:%M')} IST; no collection discussed"})
         self.events.append("after_hours")
+        self.last_reply_source = "rule"
         return self._line("after_hours")
 
     # ------------------------------------------------------------------ LLM loop with guards
     def _llm_turn(self) -> str:
         spoken: list[str] = []
+        self.last_reply_source = "ai"
         for _ in range(MAX_TOOL_ROUNDS):
             msg = self._chat_guarded()
             calls = msg.get("tool_calls") or []
@@ -457,6 +463,7 @@ class Agent:
                 if content and spoken and spoken[-1] == content:
                     spoken.pop()           # the fixed read-back / confirmation replaces the model's own wording
                 spoken.append(self.turn_tail)
+                self.last_reply_source = "ai+rule" if spoken[:-1] else "rule"
                 self.messages.append({"role": "assistant", "content": self.turn_tail})
                 self.turn_tail = None
                 break
@@ -472,7 +479,7 @@ class Agent:
         extra: list[dict] = []
         for attempt in range(MAX_GUARD_RETRIES + 1):
             try:
-                msg = chat(self.messages + extra, tools=self._tools_for_state())
+                msg = chat(self.messages + extra, tools=self._tools_for_state(), max_tokens=MAX_REPLY_TOKENS)
             except RuntimeError as e:
                 if "tool_use_failed" not in str(e):
                     raise
@@ -502,6 +509,17 @@ class Agent:
         else:
             allowed = {"check_payments", "schedule_callback", "transfer_to_human", "end_call"}
         return [t for t in LLM_TOOLS if t["function"]["name"] in allowed]
+
+    def prewarm(self) -> None:
+        """Have the model read the system prompt and the collection tools now (e.g. while the phone rings), so its
+        first real reply reuses that work. Local Ollama keeps the processed prompt prefix in its cache."""
+        tools = [t for t in LLM_TOOLS if t["function"]["name"] in
+                 {"send_payment_link", "propose_promise_date", "record_promise_to_pay", "check_payments",
+                  "schedule_callback", "transfer_to_human", "end_call"}]
+        try:
+            chat(self.messages[:1] + [{"role": "user", "content": "Hello"}], tools=tools, max_tokens=1)
+        except Exception:  # noqa: BLE001  (warm-up is best effort)
+            pass
 
     def _guard_state(self) -> str | None:
         if self.identity != "confirmed":

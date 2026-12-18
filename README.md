@@ -33,6 +33,21 @@ Another OpenAI-compatible endpoint can still be used by setting `LLM_BASE_URL`, 
 
 **Before/after:** `python run_eval.py --agent agent_v9` runs the production v9 agent unchanged (with the fixed LoanClient underneath).
 
+## Voice call screen (the demo)
+
+A local web page that looks like a phone call: it rings, you **speak as the customer**, and the agent **answers by voice**. A side panel shows every lookup, rule and save as it happens, and tags each reply **RULE** (fixed line in code) or **AI** (written by the local model).
+
+```powershell
+cd C:\PROJECT\asd\halcyon-case\pack\candidate_pack
+powershell -ExecutionPolicy Bypass -File .\demo.ps1 V
+```
+(or `python agent\call_ui.py`). It opens http://127.0.0.1:8790 in **Chrome or Edge**: allow the microphone when asked. Pick a situation, wait for the ring, then press the green mic (or **M**) and talk. *Auto-listen* turns the mic on again after the agent speaks, like a real call. You can also type in the box.
+
+- Voice in: the browser's speech recognition (Chrome/Edge). It needs internet but no key; Hindi speech arrives in Devanagari and `agent/translit.py` converts it to Roman Hindi for the agent's rules. Choose *Mic: हिंदी* or *Mic: English / Hinglish*.
+- Voice out: the browser's built-in voices (an Indian English voice if Windows has one).
+- The agent: the same code and local Ollama model as everywhere else. Replies from fixed rules are instant; AI replies take ~30 s on this CPU, so the agent says a short "One moment, please" while it thinks, and the model is pre-loaded while the phone rings.
+- Every call is saved in `agent/logs/` (names masked).
+
 ## Demo script (about 5 min)
 
 Easiest: `powershell -ExecutionPolicy Bypass -File .\demo.ps1` opens a menu that sets up the model and runs every demo, analysis and test with one keypress.

@@ -32,7 +32,10 @@ $menu = @"
 
   HALCYON CASE - DEMO MENU            (model: $env:LLM_MODEL)
 
-  Part 3 - live calls (you type the customer's lines; empty line = hang up)
+  VOICE CALL SCREEN (best for the demo: speak, the agent answers by voice)
+   V  Open the call screen in your browser   (Ctrl+C here to stop it)
+
+  Part 3 - live calls in this window (you type the customer's lines; empty line = hang up)
    1  Call after 7 pm            (handled by code, no AI)
    2  Customer already paid      (finds the PayKaro payment, says thanks)
    3  Hindi 'kal' promise        (try: Haan / Aaj nahi, kal kar dunga / Haan)
@@ -75,6 +78,8 @@ do {
         "13" { Run-In "agent" @("run_eval.py", "--agent", "agent_v9", "--only", "P2", "--trials", "1", "-v") }
         "14" { Run-In "agent" @("call_log.py", "last") }
         "15" { Run-In "agent" @("call_log.py") }
+        "V"  { Warm-Model; Run-In "agent" @("call_ui.py") }
+        "v"  { Warm-Model; Run-In "agent" @("call_ui.py") }
         "W"  { Warm-Model }
         "w"  { Warm-Model }
         "0"  { break }

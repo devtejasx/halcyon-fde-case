@@ -33,10 +33,13 @@ def settings() -> tuple[str, str, str]:
     return base.rstrip("/"), key, model
 
 
-def chat(messages: list[dict], tools: list[dict] | None = None, temperature: float = 0.2) -> dict:
+def chat(messages: list[dict], tools: list[dict] | None = None, temperature: float = 0.2,
+         max_tokens: int | None = None) -> dict:
     """Send messages, return the assistant message dict: {"role":"assistant","content":..., "tool_calls":[...]}."""
     base, key, model = settings()
     body = {"model": model, "messages": messages, "temperature": temperature}
+    if max_tokens:
+        body["max_tokens"] = max_tokens
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"

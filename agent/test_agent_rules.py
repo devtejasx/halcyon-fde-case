@@ -458,3 +458,51 @@ def test_claims_paid_and_payment_arrives_on_recheck(monkeypatch):
                            captured_at=datetime(2026, 10, 27, 15, 58, tzinfo=agent_mod.IST)))
     out = a.respond("I just paid it two minutes ago!")
     assert a.situation == "PAID_PENDING_POSTING" and "2,680" in out
+
+
+@pytest.mark.parametrize("lang,line", [("en", "My bike was stolen last month. Do I still have to pay?"),
+                                       ("hi-en", "Meri bike chori ho gayi hai, kya ab bhi EMI deni padegi?"),
+                                       ("hi", "Accident ho gaya tha, insurance claim kiya hai.")])
+def test_theft_accident_insurance_goes_to_an_officer(monkeypatch, lang, line):
+    a, api, tools, fake = _confirmed(monkeypatch, lang)
+    out = a.respond(line)
+    assert tools.outcome == "transferred_human" and fake.seen == [] and api.ptps == []
+    assert "officer" in out.lower() and "insurance" in out.lower()
+
+
+def test_every_fixed_hindi_word_has_a_devanagari_spelling():
+    """The Hindi voice reads Devanagari: no fixed line may fall back to letter-by-letter guessing."""
+    import roman2dev
+    missing = set()
+    for key, by_lang in agent_mod.LINES.items():
+        for lang in ("hi", "hi-en"):
+            text = re.sub(r"\{[^}]*\}", " ", by_lang.get(lang, ""))
+            for w in re.findall(r"[A-Za-z][A-Za-z'-]*", text):
+                if w.lower() not in roman2dev.WORDS:
+                    missing.add(f"{key}:{w}")
+    assert not missing, sorted(missing)
+
+
+@pytest.mark.parametrize("lang,line", [("hi-en", "Haan abhi kar deti hoon, link bhej do."),
+                                       ("en", "Send me the link, I'll pay right now."),
+                                       ("hi", "Link bhej dijiye, abhi pay kar dunga.")])
+def test_link_request_sends_the_link_in_code(monkeypatch, lang, line):
+    a, api, tools, fake = _confirmed(monkeypatch, lang)
+    out = a.respond(line)
+    assert len(api.links) == 1 and api.links[0]["amount"] == 2680 and fake.seen == []
+    assert "2,680" in out and "SMS" in out
+
+
+def test_cant_pay_now_does_not_send_a_link(monkeypatch):
+    a, api, tools, fake = _confirmed(monkeypatch, "en", )
+    fake.steps = ["When could you pay?"]
+    a.respond("I can't pay now, no link please.")
+    assert api.links == []
+
+
+def test_model_cannot_claim_a_link_or_payment_that_did_not_happen(monkeypatch):
+    a, api, tools, fake = _confirmed(monkeypatch, "hi-en")
+    bad = "Sure. [sendpaymentlink] Payment link sent. Payment received, pending posting."
+    fake.steps = [bad, bad, bad]
+    out = a.respond("Theek hai, aur batao kya karna hai?")
+    assert "sent" not in out.lower() and "received" not in out.lower() and api.links == []

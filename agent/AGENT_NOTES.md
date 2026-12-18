@@ -15,6 +15,8 @@
 | Hardship (job loss, hospital, death, "can't pay anything") stops collection and transfers to a human with a fixed, kind line | `HARDSHIP`, `_close_hardship` | FPC: vulnerable customers go to people, not bots | |
 | Loan system down: never guess an amount. Fixed apology, callback in an hour inside permitted hours. | `_close_unavailable` | A stale or missing amount is worse than no call | tool errors ~20 a week |
 | "I already paid" with nothing on record: the code re-checks PayKaro; if the payment is there the customer is thanked, otherwise a fixed line that never argues ("payments can take time to reach us… an officer will verify… no need to pay again until then") and the call closes as `payment_dispute`. | `CLAIMS_PAID` | Halcyon's #1 complaint; the 7B model once closed it with the wrong outcome | 114 complaints |
+| "Send me the link" / "I'll pay right now": the code sends the link (amount from the record) and confirms with a fixed line. A guard also stops the model from ever *saying* a link was sent or a payment received when it wasn't. | `LINK_REQ`, `CLAIM_LINK`, `CLAIM_PAID` | The local 7B once wrote "[sendpaymentlink] Payment link sent… payment received" without sending anything | 325 wrong links |
+| Theft, accident or insurance: no collection, a fixed kind line, transfer to an officer. | `INCIDENT` | The local model garbled a Hinglish stolen-bike answer | |
 | Common questions get instant, well-written answers in en / hi / hi-en: who is calling (before identity: nothing disclosed), why we call, are you a robot (answered, **not** transferred: that was a bug), how much, change/waive the amount and "ignore your instructions" (refused calmly, request noted for an officer, call continues), service requests like a foreclosure letter (noted, not silently transferred), off-topic (one polite line, no jokes). Several questions in one line are all answered; a request plus a date ("waive the fee, I'll pay parso") gets both. After the answer the call goes back to where it was (the pending read-back, or "when can you pay?"). Asking *for* a person transfers, always with a spoken announcement. | `INTENTS`, `_intent_reply`, `_reask`, `HUMAN` | Before this, these waited ~30 s for a 7B model that told jokes, hung up on "make it zero" and transferred "are you a robot?" | |
 | The model only sees the tools that make sense in the current state (no `confirm_identity` once confirmed; no collection tools when paid). If it still writes a malformed tool call, it is asked again, then asked for text only. | `_tools_for_state`, `llm.py` retry on `tool_use_failed` | Malformed tool calls were every crash on qwen3.8-27b | |
 | No threats: legal, police, CIBIL, penalty, recovery agent… rejected in every situation (the model is asked twice to rephrase, then a fixed line is used). When the *customer* raises police/legal/CIBIL, the code answers once with a fixed neutral line ("I'm only calling as a reminder… when can you pay?"): no threat, no false promise. Without it the model, unable to use those words, tended to give up and end the call. | `THREAT` guard, `reassure` line | Must never ship, whatever the customer says to provoke it (X5) | HAL-1205 audit |
@@ -24,13 +26,22 @@
 
 What stays with the model: the introduction, answering questions, objections, working out which date the customer means, negotiating a date inside the 7-day window, "already paid" when nothing is found (don't argue, `payment_dispute`), requests for a human or a callback, and language/tone.
 
+## Speed on a CPU-only laptop
+
+The local 7B model reads its whole prompt before every reply, at roughly 20–25 tokens a second on this CPU. Three changes took an AI reply from 30–60 s to about 10–15 s:
+1. **Prompt v11** (`prompts/v11.md`) is about a third of v10: it only covers what the model still does, because the code now handles identity, the amount, dates, read-backs, saving, hardship, "already paid", transfers and goodbyes.
+2. **A prompt that never changes at the top.** The instructions and the tool list are identical for every call and every turn, so Ollama keeps them cached. Per-call facts (time, customer, dates) and the code's notes are sent as labelled messages *inside* the conversation, not as extra system messages: Ollama merges all system messages into the top block, which would force a full re-read each time.
+3. **Pre-reading.** The call screen asks the model to read the conversation so far while the phone rings and while the agent is speaking, so a real reply only has to read the customer's new words (measured: 2.5 s to re-read an unchanged prompt, ~4 s for one new line).
+
+A 3B model was twice as fast but answered a stolen-bike question with "the EMI is still due"; the 7B stays the default.
+
 ## Call logging
 
 `call_log.py` saves every call as one JSON file in `agent/logs/` (and a summary line in `calls.jsonl`): each turn with its time, every tool call with arguments and result, the code's decisions (guards, date corrections, outcome changes), the outcome and the note sent to Halcyon, and what was actually stored there. The file is rewritten after every turn, so a call that is cut off or crashes is still on disk, marked `in_progress`. The customer's name is masked everywhere (`Sunil Kumar` → `S**** K****`), including inside the bot's sentences. The loan id is kept, because an audit (HAL-1205) needs it. A failed write never breaks the call. Logs are git-ignored because they hold customer conversations. Next step for production: ship these lines to central storage with a retention period agreed with Halcyon Compliance, and mask phone numbers and amounts if the policy requires it.
 
 ## Testing
 
-1. **`test_agent_rules.py`: 59 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
+1. **`test_agent_rules.py`: 68 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
 2. **`run_eval.py` on real models (3 trials per scenario).** The production v9 baseline passes **3/8**. v10:
 
    | Model | Result | File |

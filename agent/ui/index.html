@@ -190,7 +190,7 @@
     <section class="screen" id="s-call">
       <div class="callhead">
         <div class="avatar" id="call-av">SK</div>
-        <div><div class="n" id="call-name">Sunil Kumar</div><div class="s">Halcyon Finance · AI agent · <span id="call-lang">Hindi</span></div></div>
+        <div><div class="n" id="call-name">Sunil Kumar</div><div class="s">Halcyon Finance · AI agent · <span id="call-lang">Hindi</span> · voice: <span id="call-voice">…</span></div></div>
         <div class="timer" id="timer">00:00</div>
       </div>
       <div class="chat" id="chat"></div>
@@ -253,7 +253,7 @@
   <label>Numbers in Hindi calls</label>
   <select id="v-num"><option value="hindi">Say them in Hindi (do hazaar chhe sau assi)</option><option value="digits">Let the voice read the digits</option></select>
   <div class="row"><button class="btn green" id="v-test">Test voice</button><button class="vbtn" id="v-close">Done</button></div>
-  <div class="tip">Most human-sounding: open this page in <b>Microsoft Edge</b> and pick a <b>“Natural”</b> voice, e.g. <b>Neerja (English, India)</b>. They are free and need internet. Offline Windows voices (Heera, Ravi) work too but sound robotic.</div>
+  <div class="tip">Only Indian voices are chosen automatically: a <b>Hindi</b> voice for Hindi/Hinglish calls (it reads proper Devanagari) and <b>Indian English</b> for English calls.<br>Most human: <b>Microsoft Edge</b> → <b>Swara</b> (Hindi) or <b>Neerja</b> (English, India) “Natural”. In <b>Chrome</b>: <b>Google हिन्दी</b>. Offline Windows voices (Heera, Ravi) work but sound robotic. Online voices need internet, no key.</div>
 </div>
 
 <script>
@@ -291,29 +291,51 @@ function ringTone(seconds) {
 }
 
 // ------------------------------------------------------------------ voice out (speechSynthesis)
-const VOICE_KEY = "halcyon-voice-v1";
-const VS = Object.assign({ voice: "", rate: 1.05, pitch: 1.0, num: "hindi" }, JSON.parse(localStorage.getItem(VOICE_KEY) || "{}"));
+// Indian voices only. Hindi/Hinglish calls: a Hindi (hi-IN) voice reading Devanagari sent by the server.
+// English calls: an Indian English (en-IN) voice. An American voice is used only if the browser has nothing Indian.
+const VOICE_KEY = "halcyon-voice-v2";
+const VS = Object.assign({ voice: "", rate: 1.12, pitch: 1.0, num: "hindi" }, JSON.parse(localStorage.getItem(VOICE_KEY) || "{}"));
 function saveVS() { localStorage.setItem(VOICE_KEY, JSON.stringify(VS)); }
-function voiceScore(v) {               // higher = more human for an Indian collections call
+const isIndian = (v) => /-IN$|_IN$/i.test(v.lang) || /india|hindi|हिन्दी/i.test(v.name);
+function voiceScore(v, lang) {
+  const hiCall = lang === "hi" || lang === "hi-en";
   let s = 0;
-  if (/natural/i.test(v.name)) s += 100;                       // Edge neural voices
-  if (/online/i.test(v.name)) s += 10;
-  if (/en-IN/i.test(v.lang)) s += 40; else if (/hi-IN/i.test(v.lang)) s += 25; else if (/^en-GB/i.test(v.lang)) s += 8; else if (/^en/i.test(v.lang)) s += 5;
-  if (/neerja|swara|heera|female|zira|aria|jenny/i.test(v.name)) s += 3;   // a female agent, matching "bol rahi hoon"
-  if (/google/i.test(v.name)) s += 6;
+  if (/hi-IN/i.test(v.lang)) s += hiCall ? 60 : 30;
+  else if (/en-IN/i.test(v.lang)) s += hiCall ? 45 : 60;
+  else if (/^en-GB/i.test(v.lang)) s += 4; else if (/^en/i.test(v.lang)) s += 1;
+  if (/natural/i.test(v.name)) s += 30;                       // Edge neural voices sound human
+  else if (/google/i.test(v.name)) s += 18;                   // Chrome's online voices are smoother than old Windows ones
+  if (/swara|neerja|kalpana|heera|female/i.test(v.name)) s += 3;   // a female agent, matching "bol rahi hoon"
   return s;
 }
-function voices() { return ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).slice().sort((a, b) => voiceScore(b) - voiceScore(a)); }
-function currentVoice() { const vs = voices(); return vs.find(v => v.name === VS.voice) || vs[0] || null; }
+function voices(lang) { return ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang)); }
+function currentVoice(lang) {
+  const vs = voices(lang || S.lang);
+  return (VS.voice && vs.find(v => v.name === VS.voice)) || vs[0] || null;
+}
+function voicesReady() {               // browsers load the voice list a moment after the page: wait for it
+  return new Promise(res => {
+    if (!("speechSynthesis" in window)) return res([]);
+    const have = speechSynthesis.getVoices(); if (have.length) return res(have);
+    const t = setTimeout(() => res(speechSynthesis.getVoices()), 2500);
+    speechSynthesis.addEventListener("voiceschanged", () => { clearTimeout(t); res(speechSynthesis.getVoices()); }, { once: true });
+  });
+}
+function checkIndianVoice() {
+  if (!voices().some(isIndian)) toast("No Indian voice in this browser, so it will sound American. Open this page in Microsoft Edge (Swara / Neerja Natural) or Chrome (Google हिन्दी).");
+}
 function fillVoiceBox() {
-  const vs = voices(), sel = $("v-voice"); sel.innerHTML = "";
-  vs.forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + " · " + v.lang + (v.localService ? " · offline" : " · online"); sel.appendChild(o); });
-  const cur = currentVoice(); if (cur) sel.value = cur.name;
-  $("v-count").textContent = vs.length ? "(" + vs.length + " on this browser)" : "(none found)";
+  const vs = voices(S.lang), sel = $("v-voice"); sel.innerHTML = "";
+  const auto = document.createElement("option"); auto.value = ""; auto.textContent = "Automatic: best Indian voice for the call language"; sel.appendChild(auto);
+  vs.forEach(v => { const o = document.createElement("option"); o.value = v.name;
+    o.textContent = (isIndian(v) ? "🇮🇳 " : "") + v.name + " · " + v.lang + (v.localService ? " · offline" : " · online"); sel.appendChild(o); });
+  sel.value = VS.voice || "";
+  $("v-count").textContent = vs.length ? "(" + vs.filter(isIndian).length + " Indian of " + vs.length + ")" : "(loading…)";
   $("v-rate").value = VS.rate; $("v-pitch").value = VS.pitch; $("v-num").value = VS.num;
   $("v-rate-l").textContent = "×" + Number(VS.rate).toFixed(2); $("v-pitch-l").textContent = "×" + Number(VS.pitch).toFixed(2);
 }
-if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = fillVoiceBox; }
+if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = () => { fillVoiceBox(); showVoice(); }; }
+function showVoice() { const v = currentVoice(); const e = $("call-voice"); if (e) e.textContent = v ? v.name.replace(/^Microsoft |^Google /, "").replace(/ - .*$/, "").replace(/ Online \(Natural\)/, " (Natural)") : "default voice"; }
 
 // numbers and dates read the Hindi way in Hindi/Hinglish calls: 2,680 -> "do hazaar chhe sau assi"
 const HN = ("shoonya ek do teen chaar paanch chhe saat aath nau das gyaarah baarah terah chaudah pandrah solah satrah athaarah unnees bees " +
@@ -350,13 +372,15 @@ function speechText(text) {
   return t;
 }
 let speakToken = 0;
-function speak(text, then) {
+function speak(text, then, hiText) {
   if (!S.speaker || !("speechSynthesis" in window) || !text) { then && then(); return; }
   speechSynthesis.cancel();
   const token = ++speakToken;
-  // one sentence at a time: natural pauses, and Chrome stops long utterances early otherwise
-  const parts = speechText(text).split(/(?<=[.?!।])\s+/).map(x => x.trim()).filter(Boolean);
   const v = currentVoice();
+  // a Hindi voice reads the Devanagari version; any other voice reads the Roman text (numbers made Hindi)
+  const said = v && /hi-IN/i.test(v.lang) && hiText ? hiText.replace(/₹/g, "") : speechText(text);
+  // one sentence at a time: natural pauses, and Chrome stops long utterances early otherwise
+  const parts = said.split(/(?<=[.?!।])\s+/).map(x => x.trim()).filter(Boolean);
   status("Agent speaking…");
   let i = 0;
   const next = () => {
@@ -365,7 +389,7 @@ function speak(text, then) {
     const u = new SpeechSynthesisUtterance(parts[i++]);
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-IN"; }
     u.rate = Number(VS.rate); u.pitch = Number(VS.pitch);
-    u.onend = () => setTimeout(next, 120);
+    u.onend = () => setTimeout(next, 40);
     u.onerror = () => { if (token === speakToken) { status(""); then && then(); } };
     speechSynthesis.speak(u);
   };
@@ -435,6 +459,7 @@ function thinking(on) {
 }
 function busy(b) { S.busy = b; $("mic").disabled = b || S.ended; $("send").disabled = b || S.ended; }
 
+const FILLERS_HI = ["एक सेकंड, कृपया।", "एक मिनट, मैं देख रही हूँ।", "बस एक सेकंड।"];
 const FILLERS = { en: ["One moment, please.", "Let me check that for you.", "Just a second."],
                   hi: ["Ek second, kripya.", "Ek minute, main dekh rahi hoon.", "Bas ek second."],
                   "hi-en": ["Ek second please.", "Ek minute, main check kar rahi hoon.", "Just a second."] };
@@ -443,7 +468,10 @@ async function send(text) {
   const bubble = addMsg("cust", text);
   busy(true); thinking(true);
   // a real agent fills the silence: if the local model is slow, say a short filler once
-  const filler = setTimeout(() => { const f = FILLERS[S.lang] || FILLERS.en; speak(f[Math.floor(Math.random() * f.length)]); }, 1500);
+  const filler = setTimeout(() => {
+    const f = FILLERS[S.lang] || FILLERS.en, k = Math.floor(Math.random() * f.length);
+    speak(f[k], null, S.lang === "en" ? null : FILLERS_HI[k]);
+  }, 900);
   try {
     const r = await api("/api/say", { session: S.session, text });
     clearTimeout(filler);
@@ -452,12 +480,12 @@ async function send(text) {
     renderPanel(r.panel);
     if (r.reply) addMsg("agent", r.reply, { source: r.source, seconds: r.seconds });
     busy(false);
-    afterReply(r.reply, r.panel);
+    afterReply(r.reply, r.panel, r.speech_hi);
   } catch (e) { clearTimeout(filler); thinking(false); busy(false); toast(e.message); }
 }
-function afterReply(reply, panel) {
-  if (panel && panel.ended) { S.ended = true; busy(true); speak(reply, () => setTimeout(() => finish(panel), 600)); return; }
-  speak(reply, () => { if (S.hands && !S.ended) listen(); });
+function afterReply(reply, panel, hiText) {
+  if (panel && panel.ended) { S.ended = true; busy(true); speak(reply, () => setTimeout(() => finish(panel), 400), hiText); return; }
+  speak(reply, () => { if (S.hands && !S.ended) listen(); }, hiText);
 }
 
 // ------------------------------------------------------------------ panel
@@ -496,6 +524,7 @@ function ruleText(e) {
     "identity:wrong_person": "Someone else answered: nothing disclosed, call closed by code",
     "identity:override_third_party": "Model tried to confirm a third party: blocked",
     hardship: "Hardship detected: collection stopped, handed to a human",
+    incident: "Theft / accident / insurance: no collection, handed to an officer with a fixed line",
     provoked: "Customer raised police/CIBIL: fixed neutral reply",
     paid_detected_on_recheck: "PayKaro shows the customer has paid",
     paid_found_on_recheck: "Customer said they paid: PayKaro re-checked, payment found, thanked",
@@ -537,12 +566,13 @@ async function startCall(body, title) {
   $("ring-what").textContent = "Halcyon Finance is calling… (" + (title || "custom") + ")";
   $("call-lang").textContent = LANG_NAME[lang] || lang;
   $("chat").innerHTML = ""; $("timeline").innerHTML = ""; markLang();
-  show("s-ring"); $("s-ring").classList.add("ringing"); ringTone(2.6);
+  show("s-ring"); $("s-ring").classList.add("ringing"); ringTone(1.4);
   const started = Date.now();
   let r;
-  try { r = await api("/api/start", body); }
+  try { [r] = await Promise.all([api("/api/start", body), voicesReady()]); }
   catch (e) { toast(e.message); show("s-pick"); return; }
-  const wait = Math.max(0, 2600 - (Date.now() - started));
+  checkIndianVoice();
+  const wait = Math.max(0, 1400 - (Date.now() - started));
   setTimeout(() => {
     $("s-ring").classList.remove("ringing");
     S.session = r.session; S.customer = r.customer;
@@ -551,7 +581,8 @@ async function startCall(body, title) {
     renderPanel(r.panel);
     addMsg("agent", r.reply, { source: r.source });
     busy(false);
-    afterReply(r.reply, r.panel);
+    showVoice();
+    afterReply(r.reply, r.panel, r.speech_hi);
   }, wait);
 }
 function finish(panel) {
@@ -585,8 +616,13 @@ $("v-rate").oninput = (e) => { VS.rate = Number(e.target.value); $("v-rate-l").t
 $("v-pitch").oninput = (e) => { VS.pitch = Number(e.target.value); $("v-pitch-l").textContent = "×" + VS.pitch.toFixed(2); saveVS(); };
 $("v-num").onchange = (e) => { VS.num = e.target.value; saveVS(); };
 $("v-test").onclick = () => {
-  const prev = S.lang, was = S.speaker; S.speaker = true; S.lang = "hi";
-  speak("Namaste, main Halcyon Finance ki virtual assistant bol rahi hoon. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?", () => { S.lang = prev; S.speaker = was; });
+  const was = S.speaker; S.speaker = true;
+  const v = currentVoice();
+  if (v && /en-IN|en-/i.test(v.lang) && S.lang === "en")
+    speak("Hello, this is Halcyon Finance's virtual assistant. 2,680 rupees is overdue on your two-wheeler loan. Would you be able to pay it today?", () => { S.speaker = was; });
+  else
+    speak("Namaste, main Halcyon Finance ki virtual assistant bol rahi hoon. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?",
+          () => { S.speaker = was; }, "नमस्ते, मैं हैल्सियन फ़ाइनेंस की वर्चुअल असिस्टेंट बोल रही हूँ। आपके 2,680 रुपये ओवरड्यू हैं। क्या आप आज पेमेंट कर पाएंगे?");
 };
 $("send").onclick = () => { const v = $("typed").value.trim(); if (v) { $("typed").value = ""; send(v); } };
 $("typed").addEventListener("keydown", e => { if (e.key === "Enter") $("send").click(); });

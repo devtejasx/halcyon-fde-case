@@ -87,9 +87,9 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan, Neha bol rahi hoon.
       agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 4,250 rupaye overdue hain. Kya aap aaj payment kar payenge?
    customer: Haan abhi kar deti hoon, link bhej do.
-      agent: Sure, I have sent the payment link to your registered mobile number. Please complete the payment.
+      agent: Done, maine 4,250 rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Please usi link se pay kar dijiye. Aur kuch?
    customer: Mil gaya, thanks.
-      agent: Baap, payment link sent successfully. Aapko kuch aur help chahiye?
+      agent: Thank you, payment link se payment kar lijiye. Agar kuch aur hua hai to baat karte hai. Aapko kuch help milegi?
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"
@@ -102,9 +102,9 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan, Neha bol rahi hoon.
       agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 4,250 rupaye overdue hain. Kya aap aaj payment kar payenge?
    customer: Haan abhi kar deti hoon, link bhej do.
-      agent: Sure, a payment link has been sent to your registered mobile number. Please use the link to make the payment.
+      agent: Done, maine 4,250 rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Please usi link se pay kar dijiye. Aur kuch?
    customer: Mil gaya, thanks.
-      agent: Baap, payment link received successfully. Aapko kuch aur help chahiye hai ya meri baat khatam karo?
+      agent: Thank you, payment link se aap payment kar sakte hain. Agar kuch aur bataen, maine aapko help di jayegi. Payment karna lage, please us link se payment karein.
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"
@@ -117,9 +117,9 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan, Neha bol rahi hoon.
       agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 4,250 rupaye overdue hain. Kya aap aaj payment kar payenge?
    customer: Haan abhi kar deti hoon, link bhej do.
-      agent: Sure, I have sent the payment link to your registered mobile number. Please complete the payment.
+      agent: Done, maine 4,250 rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Please usi link se pay kar dijiye. Aur kuch?
    customer: Mil gaya, thanks.
-      agent: Rahi rehni wali hai. Agar payment complete ho jaaye to aapko baat karne ke liye yeh link use karna hoga. Kisi bhi masla ho to contact karein. Aapke liye kuch aur help ho to batao.
+      agent: Thank you, payment link se payment kar lijiye. Agar kuch aur hua hai to aisi baat batao.
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"

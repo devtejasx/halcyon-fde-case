@@ -25,6 +25,12 @@ from run_eval import build  # noqa: E402
 import agent as agent_mod  # noqa: E402
 from llm import settings  # noqa: E402
 from translit import to_roman  # noqa: E402
+from roman2dev import to_devanagari  # noqa: E402
+
+
+def _speech_hi(lang: str, text: str) -> str | None:
+    """Devanagari version of a Hindi/Hinglish reply, for a Hindi (hi-IN) voice. None for English calls."""
+    return to_devanagari(text) if text and lang in ("hi", "hi-en") else None
 
 UI_FILE = HERE / "ui" / "index.html"
 
@@ -100,7 +106,8 @@ def start_call(body: dict) -> dict:
         reply = ag.respond(None)
     if not tools.ended:      # read the prompt into the model's cache while the customer is still answering
         threading.Thread(target=ag.prewarm, daemon=True).start()
-    return {"session": sid, "reply": reply, "source": ag.last_reply_source, "seconds": round(time.time() - t0, 1),
+    return {"session": sid, "reply": reply, "speech_hi": _speech_hi(lang, reply), "source": ag.last_reply_source,
+            "seconds": round(time.time() - t0, 1),
             "customer": {"name": p.get("name"), "lang": lang, "call_time": sc["now_ist"],
                          "overdue": sc["status"]["overdue_amount"], "record_as_of": sc["status"]["as_of_ist"],
                          "paid_at": p.get("paid_at"), "loan_down": bool(p.get("loan_down"))},
@@ -119,7 +126,10 @@ def say(body: dict) -> dict:
         before = len(s["tools"].log)
         t0 = time.time()
         reply = s["agent"].respond(heard or "...")
-        return {"reply": reply, "heard": heard, "source": s["agent"].last_reply_source,
+        if not s["tools"].ended:      # read the conversation so far while the customer listens to the reply
+            threading.Thread(target=s["agent"].prewarm, daemon=True).start()
+        return {"reply": reply, "speech_hi": _speech_hi(s["lang"], reply), "heard": heard,
+                "source": s["agent"].last_reply_source,
                 "seconds": round(time.time() - t0, 1), "panel": _panel(s, before)}
 
 
@@ -183,6 +193,8 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}"
     print(f"Call UI running at {url}  (model: {settings()[2]})  -  open it in Chrome or Edge. Ctrl+C to stop.")
+    # read the instructions every call shares into the local model's cache before the first call
+    threading.Thread(target=agent_mod.warm_static_prefix, daemon=True).start()
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

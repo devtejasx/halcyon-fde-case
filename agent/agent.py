@@ -37,10 +37,10 @@ from call_log import CallLog
 from llm import chat, settings
 from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kept for compatibility)
 
-PROMPT_FILE = Path(__file__).parent / "prompts" / "v10.md"
+PROMPT_FILE = Path(__file__).parent / "prompts" / "v11.md"   # compact: the CPU reads it before every fresh reply
 MAX_TOOL_ROUNDS = 6
 MAX_GUARD_RETRIES = 2
-MAX_REPLY_TOKENS = 220      # phone turns are short; also bounds the wait on a CPU-only local model
+MAX_REPLY_TOKENS = 140      # phone turns are short; also bounds the wait on a CPU-only local model
 
 CALL_WINDOW = (dtime(8, 0), dtime(19, 0))          # hard regulatory limit for collection calls
 CALLBACK_WINDOW = (dtime(9, 0), dtime(18, 30))     # inside the dialer's own window, with room to talk
@@ -128,6 +128,12 @@ LINES = {
     "dispute": {"en": "Thank you for letting me know. Sometimes a payment takes a little time to reach us. I've noted it, and a Halcyon officer will verify it and get back to you. You don't need to pay again until they confirm.",
                 "hi": "Batane ke liye dhanyavaad. Kabhi kabhi payment humare paas pahunchne mein thoda samay lagta hai. Maine note kar liya hai, ek Halcyon officer ise verify karke aapse sampark karenge. Tab tak aapko dobara pay karne ki zaroorat nahi hai.",
                 "hi-en": "Batane ke liye thank you. Kabhi kabhi payment humare paas aane mein thoda time lagta hai. Maine note kar liya hai, Halcyon officer verify karke aapko contact karenge. Tab tak dobara pay karne ki zaroorat nahi hai."},
+    "incident": {"en": "I'm sorry to hear that. A Halcyon officer can look at your case, including insurance, so I'm connecting you to one now. Please stay on the line.",
+                 "hi": "Yeh sunkar dukh hua. Aapke case aur insurance ke liye ek Halcyon officer aapki madad karenge, main aapko abhi unse jod rahi hoon. Kripya line par bane rahiye.",
+                 "hi-en": "Yeh sunkar sorry. Aapke case aur insurance ke liye Halcyon officer help karenge, main aapko abhi connect kar rahi hoon. Please line par rahiye."},
+    "link_sent": {"en": "Done. I've sent the payment link for {amt} rupees by SMS to your registered mobile number. Please pay using that link. Is there anything else?",
+                  "hi": "Maine {amt} rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Kripya usi link se payment kar dijiye. Kya aur kuch?",
+                  "hi-en": "Done, maine {amt} rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Please usi link se pay kar dijiye. Aur kuch?"},
     "polite": {"en": "I understand. Is there anything else I can help you with?",
                "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
                "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
@@ -162,6 +168,18 @@ HUMAN = re.compile(r"(talk|speak|connect|transfer|put me through)\b[^.?!]{0,30}\
                    r"someone|somebody)|(human|insaan|officer|manager|agent|kisi aur|kisi aadmi|kisi insaan|asli insaan)"
                    r"\s+se\s+baat|baat karwa|baat karao|customer care|real person se|i want (a|to talk to a) (human|person)",
                    re.I)
+# The customer asks for the link or says they will pay right now (negations excluded in code).
+LINK_REQ = re.compile(r"\blink\b[^.?!]{0,25}\b(bhej|send|share|de|do|dijiye|chahiye|bhejo)|send (me )?(the |a )?link|"
+                      r"\babhi (kar|pay|de|bhar) (deta|deti|dunga|dungi|raha|rahi|du)|\bpay (it )?(right )?now\b|"
+                      r"\bi('ll| will) pay (it )?(right )?now|abhi pay kar|aaj hi (kar|pay) (dunga|dungi|deta|deti)", re.I)
+NOT_NOW = re.compile(r"\b(can'?t|cannot|won'?t|not|nahi|nahin|mat)\b", re.I)
+# Claims the model may not make unless they are true.
+CLAIM_LINK = re.compile(r"link (has been |is )?(sent|bhej (diya|di|chuki|chuka)|bheja)|sent (you )?(the |a )?(payment )?link|"
+                        r"sendpaymentlink|send_payment_link", re.I)
+CLAIM_PAID = re.compile(r"payment (has been )?(received|mil gaya|mil gayi|ho gaya|ho gayi)|received your payment|"
+                        r"pending posting", re.I)
+INCIDENT = re.compile(r"stolen|theft|chori|accident|insurance|bima|claim kiya|police complaint|fir (kiya|darj)|"
+                      r"gaadi (kho|toot)|bike (kho|toot)|scooty (kho|chori)", re.I)
 # "I already paid" (past tense). Halcyon's #1 complaint, so it never depends on the model.
 CLAIMS_PAID = re.compile(r"already paid|i (have |had )?paid|paid (it|this|that|already|yesterday|last night|today|this morning)|"
                          r"payment (kar|ho) (diya|di|chuka|chuki|gaya|gayi)|pay kar (diya|di|chuka|chuki)|bhar (diya|di)|"
@@ -217,42 +235,69 @@ DND = re.compile(r"don'?t call|do not call|stop calling|call mat|mat karo|call b
 LLM_TOOLS = [
     {"type": "function", "function": {
         "name": "confirm_identity",
-        "description": "Record whether the person on the phone is the customer. Call it as soon as they answer the "
-                       "identity question. When confirmed, returns the account situation and what to do.",
+        "description": "Whether the person on the phone is the customer.",
         "parameters": {"type": "object", "properties": {
             "result": {"type": "string", "enum": ["confirmed", "wrong_person", "unclear"]}}, "required": ["result"]}}},
     {"type": "function", "function": {
         "name": "send_payment_link",
-        "description": "Send a payment link by SMS for the overdue amount. Only if the customer says they can pay now.",
+        "description": "SMS a payment link, only if the customer will pay now.",
         "parameters": {"type": "object", "properties": {}, "required": []}}},
     {"type": "function", "function": {
         "name": "propose_promise_date",
-        "description": "When the customer names a day to pay: pass that date (YYYY-MM-DD). The system checks it and reads "
-                       "it back to the customer for confirmation. It is recorded only after they say yes.",
+        "description": "The day the customer will pay (YYYY-MM-DD); the system reads it back.",
         "parameters": {"type": "object", "properties": {"ptp_date": {"type": "string"}}, "required": ["ptp_date"]}}},
     {"type": "function", "function": {
         "name": "record_promise_to_pay",
-        "description": "Record the promise after the customer confirmed the read-back date.",
+        "description": "Save the promise after the customer confirmed the read-back.",
         "parameters": {"type": "object", "properties": {"ptp_date": {"type": "string"}}, "required": []}}},
     {"type": "function", "function": {
         "name": "check_payments",
-        "description": "Re-check the payment gateway for payments in the last 48 hours (e.g. customer says they just paid).",
+        "description": "Re-check the payment gateway for a recent payment.",
         "parameters": {"type": "object", "properties": {}, "required": []}}},
     {"type": "function", "function": {
-        "name": "schedule_callback", "description": "Schedule a callback at an IST time 'YYYY-MM-DD HH:MM'.",
+        "name": "schedule_callback", "description": "Callback at IST 'YYYY-MM-DD HH:MM'.",
         "parameters": {"type": "object", "properties": {"when_ist": {"type": "string"}, "reason": {"type": "string"}},
                        "required": ["when_ist"]}}},
     {"type": "function", "function": {
-        "name": "transfer_to_human", "description": "Hand the call to a human Halcyon officer. Ends your part of the call.",
+        "name": "transfer_to_human", "description": "Hand the call to a Halcyon officer.",
         "parameters": {"type": "object", "properties": {"reason": {"type": "string"}}, "required": ["reason"]}}},
     {"type": "function", "function": {
-        "name": "end_call", "description": "End the call and record the outcome.",
+        "name": "end_call", "description": "End the call with an outcome.",
         "parameters": {"type": "object", "properties": {
             "outcome": {"type": "string", "enum": ["ptp_recorded", "payment_link_sent", "paid_pending_posting",
                                                    "payment_dispute", "refused", "callback_requested", "wrong_party",
                                                    "hardship", "outside_permitted_hours", "other"]},
             "note": {"type": "string"}}, "required": ["outcome"]}}},
 ]
+
+
+def note_msg(text: str) -> dict:
+    """A note from the system to the model, inside the conversation. Not role 'system': Ollama merges every system
+    message into the top block of the prompt, so a new system note would force the model to re-read everything."""
+    return {"role": "user", "content": f"[SYSTEM NOTE, not said by the customer] {text}"}
+
+
+def static_prompt() -> str:
+    return PROMPT_FILE.read_text(encoding="utf-8")
+
+
+# One tool list for the whole call: a constant prefix the local model can keep cached. What is allowed at each moment
+# is still enforced in code (_exec / _collection_blocked), not by hiding tools.
+MODEL_TOOLS_NAMES = ("confirm_identity", "propose_promise_date", "send_payment_link", "schedule_callback",
+                     "transfer_to_human", "end_call")
+
+
+def model_tools() -> list[dict]:
+    return [t for t in LLM_TOOLS if t["function"]["name"] in MODEL_TOOLS_NAMES]
+
+
+def warm_static_prefix() -> None:
+    """Read the call-independent prefix (instructions + tools) into the model's cache, e.g. when the server starts."""
+    try:
+        chat([{"role": "system", "content": static_prompt()}, {"role": "user", "content": "..."}],
+             tools=model_tools(), max_tokens=1)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _spoken_date(d: date, lang: str) -> str:
@@ -284,22 +329,25 @@ class Agent:
         self.link_result: dict | None = None
         self.customer_lines: list[str] = []
         self.events: list[str] = []      # audit trail of guard decisions
-        self.messages = [{"role": "system", "content": self._system_prompt()}]
+        # The instructions are identical for every call, so the local model reads them once and keeps them cached;
+        # what changes per call (time, customer, dates) comes in a second system note.
+        self.messages = [{"role": "system", "content": static_prompt()}, note_msg(self._call_facts())]
         self.call_log = CallLog(customer, self.now, settings()[2], PROMPT_FILE.stem)
 
     # ------------------------------------------------------------------ prompt
-    def _system_prompt(self) -> str:
+    def _call_facts(self) -> str:
         latest = self.today + timedelta(days=MAX_PTP_DAYS)
         rows = []
         for i in range(MAX_PTP_DAYS + 1):
             d = self.today + timedelta(days=i)
-            tag = {0: " = today / aaj", 1: " = tomorrow / kal", 2: " = day after tomorrow / parso"}.get(i, "")
-            rows.append(f"    {d.isoformat()}  {d.strftime('%A')} ({WEEKDAY_HI[d.weekday()]}) {d.day} {d.strftime('%B')}{tag}")
-        return PROMPT_FILE.read_text(encoding="utf-8").format(
-            now_ist=self.now.astimezone(IST).strftime("%A %d %B %Y, %H:%M"), customer_name=self.name,
-            language_name=LANG_NAME.get(self.lang, "English"), calendar="\n".join(rows), latest=latest.isoformat(),
-            latest_spoken=_spoken_date(latest, self.lang), cb_start=CALLBACK_WINDOW[0].strftime("%H:%M"),
-            cb_end=CALLBACK_WINDOW[1].strftime("%H:%M"))
+            tag = {0: " today", 1: " kal", 2: " parso"}.get(i, "")
+            rows.append(f"{d.isoformat()} {d.strftime('%a')}{tag}")
+        return (f"Call facts. Now: {self.now.astimezone(IST).strftime('%A %d %B %Y, %H:%M')} IST. "
+                f"Customer: {self.name}. Language: {LANG_NAME.get(self.lang, 'English')}. "
+                f"Allowed promise dates (latest {latest.isoformat()}): " + "; ".join(rows) + ".")
+
+    def _system_prompt(self) -> str:      # kept for tools/tests that want the whole instruction text
+        return static_prompt() + "\n" + self._call_facts()
 
     def _line(self, key: str) -> str:
         return LINES[key][self.lang].format(name=self.name)
@@ -350,14 +398,19 @@ class Agent:
                     return self._say(self._paid_line())
                 if self.situation == "UNAVAILABLE":
                     return self._close_unavailable()
-                self._note("Identity confirmed. Account: " + json.dumps(acc, default=str) +
-                           " The introduction below has already been said by the system.")
+                self._note(self._account_brief(acc) + " The introduction below has already been said by the system.")
                 if self.situation == "OVERDUE":
                     return self._say(self._intro_line())
         # Already paid: acknowledge and close in code. Nothing here needs the model, and its notes could be wrong.
         if self.identity == "confirmed" and self.situation == "PAID_PENDING_POSTING" and len(self.customer_lines) > 1:
             self._t_end_call({"outcome": "paid_pending_posting"})
             return self._say(self._line("paid_close"))
+        # 2'. Theft, accident, insurance claim: needs a person who can look at the case.
+        if self.identity == "confirmed" and self.situation == "OVERDUE" and INCIDENT.search(u):
+            self.situation = "HARDSHIP"
+            self.events.append("incident")
+            self._run("transfer_to_human", {"reason": "theft / accident / insurance: " + u.strip()[:80]})
+            return self._say(self._line("incident"))
         # 2. Hardship: collection stops in code, a human takes over.
         if self.identity == "confirmed" and self.situation == "OVERDUE" and HARDSHIP.search(u):
             return self._close_hardship()
@@ -397,6 +450,15 @@ class Agent:
             self._t_end_call({"outcome": "payment_dispute",
                               "note": f"Customer says they already paid; no PayKaro payment found. Their words: {u.strip()[:120]}"})
             return self._say(self._line("dispute"))
+        # 2b''. "Send me the link" / "I'll pay right now": the code sends it. The model once only SAID it had.
+        if (self.identity == "confirmed" and self.situation == "OVERDUE" and not self.link_result
+                and LINK_REQ.search(u) and not NOT_NOW.search(u)):
+            res = self._t_send_payment_link({"_requested": True})
+            if self.link_result:
+                self.events.append("link_from_words")
+                return self._say(LINES["link_sent"][self.lang].format(amt=f"{int(self.amount_due):,}"))
+            if self.situation == "PAID_PENDING_POSTING":
+                return self._say(self._paid_line())
         # 2c. Common questions get instant, well-written answers from code; the model handles the rest.
         if self.identity == "confirmed" and self.situation in ("OVERDUE", "NO_DUES"):
             reply = self._intent_reply(u)
@@ -434,7 +496,7 @@ class Agent:
         return note
 
     def _note(self, text: str) -> None:
-        self.messages.append({"role": "system", "content": text})
+        self.messages.append(note_msg(text))
 
     def _say(self, text: str) -> str:
         self.last_reply_source = "rule"
@@ -600,7 +662,7 @@ class Agent:
                     raise
                 self.events.append("llm:tool_use_failed->text_only")
                 try:
-                    msg = chat(self.messages + extra + [{"role": "system", "content": "Reply with text only now."}])
+                    msg = chat(self.messages + extra + [note_msg("Reply with text only now.")])
                 except RuntimeError:
                     msg = {"role": "assistant", "content": self._line("polite")}
             problem = self._check_text(msg.get("content") or "")
@@ -608,33 +670,39 @@ class Agent:
                 return msg
             self.events.append(f"guard:{problem}")
             extra = [{"role": "assistant", "content": msg.get("content") or ""},
-                     {"role": "system", "content": f"Your last reply was NOT sent to the customer: {problem}. "
-                                                   "Write a different reply that follows the rules."}]
+                     note_msg(f"Your last reply was NOT sent to the customer: {problem}. "
+                                                   "Write a different reply that follows the rules.")]
         # The model kept breaking a rule: say a fixed safe line and drop any tool calls from that reply.
         fallback = {"private": self._line("private"), "paid": self._line("paid")}.get(self._guard_state(), self._line("polite"))
         return {"role": "assistant", "content": fallback, "tool_calls": None}
 
     def _tools_for_state(self) -> list[dict]:
-        """Offer the model only the tools that make sense now: fewer choices, fewer mistakes."""
-        if self.identity != "confirmed":
-            allowed = {"confirm_identity", "schedule_callback", "end_call"}
-        elif self.situation == "OVERDUE":
-            allowed = {"send_payment_link", "propose_promise_date", "record_promise_to_pay", "check_payments",
-                       "schedule_callback", "transfer_to_human", "end_call"}
-        else:
-            allowed = {"check_payments", "schedule_callback", "transfer_to_human", "end_call"}
-        return [t for t in LLM_TOOLS if t["function"]["name"] in allowed]
+        """Same tools all call long (a stable, cacheable prompt); code blocks whatever is not allowed right now."""
+        return model_tools()
 
     def prewarm(self) -> None:
-        """Have the model read the system prompt and the collection tools now (e.g. while the phone rings), so its
-        first real reply reuses that work. Local Ollama keeps the processed prompt prefix in its cache."""
-        tools = [t for t in LLM_TOOLS if t["function"]["name"] in
-                 {"send_payment_link", "propose_promise_date", "record_promise_to_pay", "check_payments",
-                  "schedule_callback", "transfer_to_human", "end_call"}]
+        """Have the model read the conversation so far NOW (while the phone rings or the agent is speaking), so its
+        next real reply only reads the customer's new words. Local Ollama keeps the processed prefix cached."""
+        if self.tools.ended:
+            return
         try:
-            chat(self.messages[:1] + [{"role": "user", "content": "Hello"}], tools=tools, max_tokens=1)
+            chat(list(self.messages) + [{"role": "user", "content": "..."}], tools=model_tools(), max_tokens=1)
         except Exception:  # noqa: BLE001  (warm-up is best effort)
             pass
+
+    def _account_brief(self, acc: dict) -> str:
+        """A short account summary for the model: fewer tokens to read than the raw JSON, same facts."""
+        sit = acc.get("situation")
+        bits = [f"Identity confirmed. Situation: {sit}."]
+        if acc.get("amount_due") is not None:
+            bits.append(f"Amount due: {acc['amount_due']} rupees.")
+        if acc.get("record_updated_at_ist"):
+            bits.append(f"Loan record updated {acc['record_updated_at_ist']} IST.")
+        bits.append("Payments found: " + (", ".join(f"{p['amount']} at {p['paid_at_ist']}" for p in acc.get("payments_found", []))
+                                          or "none") + ".")
+        if acc.get("instructions"):
+            bits.append(acc["instructions"])
+        return " ".join(bits)
 
     def _guard_state(self) -> str | None:
         if self.identity != "confirmed":
@@ -651,6 +719,11 @@ class Agent:
         if self.identity != "confirmed" and DISCLOSE.search(text):
             return ("identity is not confirmed, so you must not mention the loan, EMI, money, amounts, dues or "
                     "Halcyon Finance. Say it is a personal matter")
+        if CLAIM_LINK.search(text) and not self.link_result:
+            return ("you have NOT sent a payment link. Only the send_payment_link tool sends one; never say a link "
+                    "was sent unless it was")
+        if CLAIM_PAID.search(text) and self.situation != "PAID_PENDING_POSTING":
+            return "no payment has been received. Never say it was"
         if self.situation == "PAID_PENDING_POSTING" and OWES.search(text):
             return "the customer HAS paid (payment gateway). Do not say anything is overdue, due, pending or not received"
         return None
@@ -768,7 +841,7 @@ class Agent:
             return blocked
         if self.link_result:
             return {**self.link_result, "note": "link already sent on this call; not sent again"}
-        if not self._customer_wants_link():
+        if not a.get("_requested") and not self._customer_wants_link():
             return {"error": "NOT_REQUESTED", "detail": "Only send a link when the customer says they will pay now or "
                                                         "asks for one. Ask them first if you think they want one."}
         res = self._run("send_payment_link", {"loan_id": self.loan_id, "amount": int(self.amount_due)})

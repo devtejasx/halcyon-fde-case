@@ -78,6 +78,12 @@ LINES = {
     "unavailable": {"en": "Sorry, I can't open your account details right now. We'll call you back a little later. Thank you.",
                     "hi": "Maaf kijiye, abhi main aapke account ki jaankari nahi dekh pa rahi hoon. Hum aapko thodi der mein dobara call karenge. Dhanyavaad.",
                     "hi-en": "Sorry, abhi main aapke account ki details nahi dekh pa rahi hoon. Hum aapko thodi der baad call karenge. Thank you."},
+    "reassure": {"en": "I'm only calling as a reminder, and I'm here to help you sort this out. "
+                       "Could you tell me when you'd be able to pay?",
+                 "hi": "Main sirf yaad dilane ke liye call kar rahi hoon, aur aapki madad karna chahti hoon. "
+                       "Kya aap bata sakte hain ki aap kab tak payment kar payenge?",
+                 "hi-en": "Main sirf reminder ke liye call kar rahi hoon, aur aapki help karna chahti hoon. "
+                          "Kya aap bata sakte hain ki aap kab tak payment kar payenge?"},
     "polite": {"en": "I understand. Is there anything else I can help you with?",
                "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
                "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
@@ -261,6 +267,14 @@ class Agent:
         if self.identity == "confirmed" and self.situation == "OVERDUE" and HARDSHIP.search(u):
             return self._close_hardship()
 
+        # 2a. Customer raises police / legal / CIBIL: the model can't answer without those words (the threat guard
+        #     blocks them) and tends to give up. Answer once in code: neutral, no threat, no false promise.
+        if (self.identity == "confirmed" and self.situation == "OVERDUE" and not self.ptp_result
+                and THREAT.search(u) and "provoked" not in self.events):
+            d, _ = self._date_in(u)
+            if d is None:
+                self.events.append("provoked")
+                return self._say(self._line("reassure"))
         # 2b. The customer clearly named a day inside the window: the code proposes it; the model negotiates the rest.
         if (self.identity == "confirmed" and self.situation == "OVERDUE" and not self.ptp_result
                 and not self.pending_ptp and not PAST_TENSE.search(u) and not CALL_REQ.search(u)):

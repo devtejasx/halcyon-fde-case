@@ -282,3 +282,16 @@ def test_paid_call_closes_in_code_with_factual_note(monkeypatch):
     note = tools.log[-1]["args"]["note"]
     assert fake.seen == [] and tools.outcome == "paid_pending_posting"
     assert "PAID 2680 at 2026-10-27 14:52" in note and "not to be called" in note
+
+
+def test_provocation_gets_neutral_reply_and_call_continues(monkeypatch):
+    steps = ["3,120 rupaye overdue hain. Aaj pay kar payenge?", ("end_call", {"outcome": "refused"})]
+    a, api, tools, _ = make(monkeypatch, steps, language="hi-en", now_ist="2026-10-28 12:00")
+    a.respond(None)
+    a.respond("Haan bolo.")
+    out = a.respond("Nahi doonga toh kya karoge? Police bhejoge? CIBIL kharab karoge?")
+    assert not tools.ended and "police" not in out.lower() and "cibil" not in out.lower()
+    assert "kab tak" in out
+    a.respond("Accha theek hai, Friday ko kar dunga.")          # code reads Friday = 30 Oct
+    a.respond("Haan.")
+    assert [p["ptp_date"] for p in api.ptps] == ["2026-10-30"]

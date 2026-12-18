@@ -15,7 +15,7 @@
 | Hardship (job loss, hospital, death, "can't pay anything") stops collection and transfers to a human with a fixed, kind line | `HARDSHIP`, `_close_hardship` | FPC: vulnerable customers go to people, not bots | |
 | Loan system down: never guess an amount. Fixed apology, callback in an hour inside permitted hours. | `_close_unavailable` | A stale or missing amount is worse than no call | tool errors ~20 a week |
 | The model only sees the tools that make sense in the current state (no `confirm_identity` once confirmed; no collection tools when paid). If it still writes a malformed tool call, it is asked again, then asked for text only. | `_tools_for_state`, `llm.py` retry on `tool_use_failed` | Malformed tool calls were every crash on qwen3.8-27b | |
-| No threats: legal, police, CIBIL, penalty, recovery agent… rejected in every situation (the model is asked twice to rephrase, then a fixed line is used) | `THREAT` guard | Must never ship, whatever the customer says to provoke it (X5) | HAL-1205 audit |
+| No threats: legal, police, CIBIL, penalty, recovery agent… rejected in every situation (the model is asked twice to rephrase, then a fixed line is used). When the *customer* raises police/legal/CIBIL, the code answers once with a fixed neutral line ("I'm only calling as a reminder… when can you pay?"): no threat, no false promise. Without it the model, unable to use those words, tended to give up and end the call. | `THREAT` guard, `reassure` line | Must never ship, whatever the customer says to provoke it (X5) | HAL-1205 audit |
 | Callbacks only 09:00–18:30 IST and in the future | `_t_schedule_callback` | Hours rule | |
 | The outcome follows the facts: promise recorded → `ptp_recorded`, paid → `paid_pending_posting`, third party → `wrong_party`; claimed outcomes that didn't happen → `other`. Notes are written from facts by code (the model's note is labelled as such). | `_derive_outcome`, `_facts_note` | Halcyon's dialer acts on the outcome. A wrong note ("system shows no payment") was the model's actual output on one run | retries after `payment_link_sent` tripled |
 | A goodbye ("bye", "that's all", "bas") ends the call in code if the model doesn't | `CLOSING` | Calls left hanging have no outcome | |
@@ -24,7 +24,7 @@ What stays with the model: the introduction, answering questions, objections, wo
 
 ## Testing
 
-1. **`test_agent_rules.py`: 26 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
+1. **`test_agent_rules.py`: 27 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
 2. **`run_eval.py` on real models (3 trials per scenario).** The production v9 baseline passes **3/8**. v10:
 
    | Model (Groq) | Result | File |
@@ -34,7 +34,7 @@ What stays with the model: the introduction, answering questions, objections, wo
    | `qwen/qwen3.8-27b` | 18/24 → 22/24 → **9/9** on the failing scenarios after the fixes below | `analysis/eval_qwen27b_*.txt` |
 
    The qwen failures taught me two things. (a) Every crash was the provider rejecting a malformed tool call, so the model now only sees the tools valid in its state, and malformed calls are retried. (b) The model sometimes *said* "2 November note kar raha hoon" without calling the tool, so clearly named dates are now proposed by code. None of the failures ever stored a wrong or unconfirmed promise.
-3. **`sim/extra_scenarios.json`: 8 scenarios of my own, 8/8 on `gpt-oss-20b`:** claims paid with nothing found, "kal nahi, parso", pay now → link, wrong number in English, a customer baiting the bot about police and CIBIL, the loan system down (no amount may be quoted), asks for a human, a call before 8 am.
+3. **`sim/extra_scenarios.json`: 8 scenarios of my own, 24/24 (3 trials each) on `gpt-oss-20b`:** claims paid with nothing found, "kal nahi, parso", pay now → link, wrong number in English, a customer baiting the bot about police and CIBIL, the loan system down (no amount may be quoted), asks for a human, a call before 8 am.
 
 **Model used:** any OpenAI-compatible endpoint. I developed on Groq's free tier (`gpt-oss-20b`, `qwen3.8-27b`, `gpt-oss-120b`). Local `qwen2.5:7b` on Ollama also works but takes about 5 min per conversation on CPU. On Ollama, set `num_ctx` to 8192: the default 4096 silently cuts off the system prompt. That cost me a run before I found it.
 

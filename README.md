@@ -32,7 +32,7 @@ PowerShell equivalent:
 cd agent; $env:LLM_BASE_URL='https://api.groq.com/openai/v1'; $env:LLM_API_KEY=$env:GROQ_API_KEY; $env:LLM_MODEL='openai/gpt-oss-120b'; $env:PYTHONIOENCODING='utf-8'; python run_eval.py --only P2 --trials 1 -v
 ```
 
-**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 26 passed.
+**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 27 passed.
 
 **Before/after:** `python run_eval.py --agent agent_v9` runs the production v9 agent unchanged (with the fixed LoanClient underneath).
 

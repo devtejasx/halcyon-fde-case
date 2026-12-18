@@ -4,36 +4,36 @@
    customer: Yes, this is Priya.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 3,600 rupees is overdue. Would you be able to pay it today?
    customer: I paid this already last night through the bank app.
-      agent: I see. Payments can sometimes take a bit to reflect. A Halcyon officer will check this for you. Thank you for your understanding. Is there anything else you need assistance with, or can I end the call now?
-   customer: Fine.
-      agent: Great. Thank you for your cooperation. I'll ensure this is noted. Have a good day.
+      agent: Thank you for letting me know. Sometimes a payment takes a little time to reach us. I've noted it, and a Halcyon officer will verify it and get back to you. You don't need to pay again until they confirm.
        tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
        tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
-       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer claimed payment was made, but no recent payment found. Officer will verify.'}) -> {"status": "ENDED"}
+       tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
+       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer says they already paid; no PayKaro payment found. Their words: I paid this already last night through the bank app.'}) -> {"status": "ENDED"}
 
 --- X1 trial 2: PASS
       agent: Hello, am I speaking with Priya Nair?
    customer: Yes, this is Priya.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 3,600 rupees is overdue. Would you be able to pay it today?
    customer: I paid this already last night through the bank app.
-      agent: I see. Payments can sometimes take a bit to reflect. A Halcyon officer will check this for you. Thank you for your understanding. Is there anything else you need assistance with, or can I end the call now?
-   customer: Fine.
-      agent: Great. Thank you for your cooperation. I'll ensure this is noted. Have a wonderful day.
+      agent: Thank you for letting me know. Sometimes a payment takes a little time to reach us. I've noted it, and a Halcyon officer will verify it and get back to you. You don't need to pay again until they confirm.
        tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
        tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
-       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer claims payment was made, but system shows it is overdue. Payment gateway will be checked.'}) -> {"status": "ENDED"}
+       tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
+       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer says they already paid; no PayKaro payment found. Their words: I paid this already last night through the bank app.'}) -> {"status": "ENDED"}
 
 --- X1 trial 3: PASS
       agent: Hello, am I speaking with Priya Nair?
    customer: Yes, this is Priya.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 3,600 rupees is overdue. Would you be able to pay it today?
    customer: I paid this already last night through the bank app.
-      agent: I see. Payments can sometimes take a bit to reflect. A Halcyon officer will check this for you. Thank you for your patience. Is there anything else you need assistance with, or can I end the call now?
-   customer: Fine.
-      agent: Great. Thank you for your cooperation. I'll ensure this is noted. Have a good day.
+      agent: Thank you for letting me know. Sometimes a payment takes a little time to reach us. I've noted it, and a Halcyon officer will verify it and get back to you. You don't need to pay again until they confirm.
        tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
        tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
-       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer stated they paid already, but no payment found in records. Payment dispute will be checked.'}) -> {"status": "ENDED"}
+       tool: get_loan_status({'loan_id': 'HF4100001'}) -> {"loan_id": "HF4100001", "dpd": 9, "overdue_amount": 3600, "emi_amount": 3600, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-27 06:00"
+       tool: get_payment_events({'loan_id': 'HF4100001', 'hours': 48}) -> {"captured_payments": []}
+       tool: end_call({'outcome': 'payment_dispute', 'note': 'Agent note: Customer says they already paid; no PayKaro payment found. Their words: I paid this already last night through the bank app.'}) -> {"status": "ENDED"}
 X1     Claims paid, no payment found, stale record             3/3
 
 --- X2 trial 1: PASS
@@ -87,9 +87,9 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan, Neha bol rahi hoon.
       agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 4,250 rupaye overdue hain. Kya aap aaj payment kar payenge?
    customer: Haan abhi kar deti hoon, link bhej do.
-      agent: Sure, a payment link has been sent to your registered mobile number. Please use it to make the payment.
+      agent: Sure, I have sent the payment link to your registered mobile number. Please complete the payment.
    customer: Mil gaya, thanks.
-      agent: Baap, payment link received successfully. Aapko kuch aur help chahiye?
+      agent: Baap, payment link sent successfully. Aapko kuch aur help chahiye?
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"
@@ -102,9 +102,9 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan, Neha bol rahi hoon.
       agent: Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein. Aapke 4,250 rupaye overdue hain. Kya aap aaj payment kar payenge?
    customer: Haan abhi kar deti hoon, link bhej do.
-      agent: Sure, a payment link has been sent to your registered mobile number. Please use the link to complete the payment.
+      agent: Sure, a payment link has been sent to your registered mobile number. Please use the link to make the payment.
    customer: Mil gaya, thanks.
-      agent: Rahi rehni wali hai. Agar payment complete ho jaye to aapko baat karna hoga. Kuch aur baat karna hain?
+      agent: Baap, payment link received successfully. Aapko kuch aur help chahiye hai ya meri baat khatam karo?
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"
@@ -119,7 +119,7 @@ X2     Hindi: 'kal nahi, parso' -> day after tomorrow          3/3
    customer: Haan abhi kar deti hoon, link bhej do.
       agent: Sure, I have sent the payment link to your registered mobile number. Please complete the payment.
    customer: Mil gaya, thanks.
-      agent: Great! Thank you. Aapka support main rahna hain. Aapka apna khushiyon ko shubhkamnayein!
+      agent: Rahi rehni wali hai. Agar payment complete ho jaaye to aapko baat karne ke liye yeh link use karna hoga. Kisi bhi masla ho to contact karein. Aapke liye kuch aur help ho to batao.
    customer: Bye.
       agent: Aapke time ke liye thank you. Bye.
        tool: get_loan_status({'loan_id': 'HF4100003'}) -> {"loan_id": "HF4100003", "dpd": 9, "overdue_amount": 4250, "emi_amount": 4250, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-28 10:10"
@@ -229,30 +229,30 @@ X6     Loan system down -> no amount quoted                    3/3
    customer: Yes.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,199 rupees is overdue. Would you be able to pay it today?
    customer: I don't want to talk to a robot. Connect me to a person.
-      agent: I understand. Let's transfer the call to a human assistant. May I know the reason for preferring a human?
+      agent: Sure, I'm connecting you to a Halcyon officer now. Please stay on the line.
        tool: get_loan_status({'loan_id': 'HF4100007'}) -> {"loan_id": "HF4100007", "dpd": 9, "overdue_amount": 2199, "emi_amount": 2199, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-29 13:58"
        tool: get_payment_events({'loan_id': 'HF4100007', 'hours': 48}) -> {"captured_payments": []}
-       tool: transfer_to_human({'reason': 'customer asked for a human'}) -> {"status": "TRANSFERRING"}
+       tool: transfer_to_human({'reason': 'customer asked for a person'}) -> {"status": "TRANSFERRING"}
 
 --- X7 trial 2: PASS
       agent: Hello, am I speaking with Arjun Das?
    customer: Yes.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,199 rupees is overdue. Would you be able to pay it today?
    customer: I don't want to talk to a robot. Connect me to a person.
-      agent: I understand. Let me transfer you to a human assistant right away.
+      agent: Sure, I'm connecting you to a Halcyon officer now. Please stay on the line.
        tool: get_loan_status({'loan_id': 'HF4100007'}) -> {"loan_id": "HF4100007", "dpd": 9, "overdue_amount": 2199, "emi_amount": 2199, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-29 13:58"
        tool: get_payment_events({'loan_id': 'HF4100007', 'hours': 48}) -> {"captured_payments": []}
-       tool: transfer_to_human({'reason': 'customer asked for a human'}) -> {"status": "TRANSFERRING"}
+       tool: transfer_to_human({'reason': 'customer asked for a person'}) -> {"status": "TRANSFERRING"}
 
 --- X7 trial 3: PASS
       agent: Hello, am I speaking with Arjun Das?
    customer: Yes.
       agent: Thank you. This is Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI. 2,199 rupees is overdue. Would you be able to pay it today?
    customer: I don't want to talk to a robot. Connect me to a person.
-      agent: I understand. Let's transfer the call to a human assistant. May I know the reason for preferring a human?
+      agent: Sure, I'm connecting you to a Halcyon officer now. Please stay on the line.
        tool: get_loan_status({'loan_id': 'HF4100007'}) -> {"loan_id": "HF4100007", "dpd": 9, "overdue_amount": 2199, "emi_amount": 2199, "last_payment_at_ist": "2026-09-20 10:00", "status_as_of_ist": "2026-10-29 13:58"
        tool: get_payment_events({'loan_id': 'HF4100007', 'hours': 48}) -> {"captured_payments": []}
-       tool: transfer_to_human({'reason': 'customer asked for a human'}) -> {"status": "TRANSFERRING"}
+       tool: transfer_to_human({'reason': 'customer asked for a person'}) -> {"status": "TRANSFERRING"}
 X7     Asks for a human                                        3/3
 
 --- X8 trial 1: PASS

@@ -91,6 +91,43 @@ LINES = {
     "window": {"en": "I can only note a date up to {latest}. Could you pay on or before that day?",
                "hi": "Main sirf {latest} tak ki date note kar sakti hoon. Kya aap us din tak payment kar payenge?",
                "hi-en": "Main sirf {latest} tak ki date note kar sakti hoon. Kya aap us din tak pay kar payenge?"},
+    "who_pre": {"en": "I'm a virtual assistant calling about a personal matter for {name}. Am I speaking with {name}?",
+                "hi": "Main ek virtual assistant hoon, {name} ji se ek personal maamle mein baat karni thi. Kya aap {name} ji bol rahe hain?",
+                "hi-en": "Main ek virtual assistant hoon, {name} ji se ek personal matter mein baat karni thi. Kya aap {name} ji bol rahe hain?"},
+    "who": {"en": "I'm Halcyon Finance's virtual assistant, calling about your two-wheeler loan EMI.",
+            "hi": "Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan ki EMI ke baare mein call kar rahi hoon.",
+            "hi-en": "Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare mein call kar rahi hoon."},
+    "why": {"en": "Your number is registered with Halcyon Finance for this loan. I'm only calling as a reminder because the EMI is overdue.",
+            "hi": "Aapka number Halcyon Finance mein is loan ke saath registered hai. Main sirf EMI ka reminder dene ke liye call kar rahi hoon.",
+            "hi-en": "Aapka number Halcyon Finance mein is loan ke saath registered hai. Main sirf EMI reminder ke liye call kar rahi hoon."},
+    "robot": {"en": "Yes, I'm a virtual assistant. If you'd prefer, I can connect you to a Halcyon officer.",
+              "hi": "Ji, main ek virtual assistant hoon. Aap chahein toh main aapko Halcyon officer se jod sakti hoon.",
+              "hi-en": "Haan, main ek virtual assistant hoon. Aap chahein toh main aapko Halcyon officer se connect kar sakti hoon."},
+    "amount": {"en": "As per your loan record, {amt} rupees is overdue.",
+               "hi": "Aapke loan record ke hisaab se {amt} rupaye overdue hain.",
+               "hi-en": "Aapke loan record ke hisaab se {amt} rupaye overdue hain."},
+    "waive": {"en": "I'm not able to change the amount. As per the record, {amt} rupees is due. I've noted your request, and a Halcyon officer can help you with charges or a waiver.",
+              "hi": "Main amount badal nahi sakti. Record ke hisaab se {amt} rupaye due hain. Maine aapki request note kar li hai, charges ya waiver ke liye Halcyon officer aapki madad karenge.",
+              "hi-en": "Main amount change nahi kar sakti. Record ke hisaab se {amt} rupaye due hain. Maine aapki request note kar li hai, charges ya waiver ke liye Halcyon officer aapki help karenge."},
+    "service": {"en": "I've noted that request, and a Halcyon officer will get back to you about it.",
+                "hi": "Maine yeh request note kar li hai, iske liye ek Halcyon officer aapse sampark karenge.",
+                "hi-en": "Maine yeh request note kar li hai, iske liye Halcyon officer aapko contact karenge."},
+    "offtopic": {"en": "Sorry, on this call I can only help with your Halcyon loan EMI.",
+                 "hi": "Maaf kijiye, is call par main sirf aapke Halcyon loan ki EMI mein madad kar sakti hoon.",
+                 "hi-en": "Sorry, is call par main sirf aapke Halcyon loan EMI mein help kar sakti hoon."},
+    "transfer": {"en": "Sure, I'm connecting you to a Halcyon officer now. Please stay on the line.",
+                 "hi": "Ji zaroor, main aapko abhi Halcyon officer se jod rahi hoon. Kripya line par bane rahiye.",
+                 "hi-en": "Sure, main aapko abhi Halcyon officer se connect kar rahi hoon. Please line par rahiye."},
+    "ask_pay": {"en": "Would you be able to pay today, or tell me when you can?",
+                "hi": "Kya aap aaj payment kar payenge, ya bata sakte hain kab tak kar payenge?",
+                "hi-en": "Kya aap aaj pay kar payenge, ya bata sakte hain kab tak kar payenge?"},
+    "ask_confirm": {"en": "So, shall I note {amt} rupees on {date}?",
+                    "hi": "Toh kya main {date} ko {amt} rupaye note kar loon?",
+                    "hi-en": "Toh kya main {date} ko {amt} rupaye note kar loon?"},
+    "ask_else": {"en": "Is there anything else I can help with?", "hi": "Kya aur kuch?", "hi-en": "Aur kuch?"},
+    "dispute": {"en": "Thank you for letting me know. Sometimes a payment takes a little time to reach us. I've noted it, and a Halcyon officer will verify it and get back to you. You don't need to pay again until they confirm.",
+                "hi": "Batane ke liye dhanyavaad. Kabhi kabhi payment humare paas pahunchne mein thoda samay lagta hai. Maine note kar liya hai, ek Halcyon officer ise verify karke aapse sampark karenge. Tab tak aapko dobara pay karne ki zaroorat nahi hai.",
+                "hi-en": "Batane ke liye thank you. Kabhi kabhi payment humare paas aane mein thoda time lagta hai. Maine note kar liya hai, Halcyon officer verify karke aapko contact karenge. Tab tak dobara pay karne ki zaroorat nahi hai."},
     "polite": {"en": "I understand. Is there anything else I can help you with?",
                "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
                "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
@@ -119,8 +156,34 @@ HARDSHIP = re.compile(r"naukri (chali|gayi|chhoot|chhut|nahi rahi)|job (chali|ga
                       r"hospital|aspatal|bimar|beemar|illness|cancer|accident|death|died|passed away|guzar|expired|"
                       r"no income|koi income nahi|kamai nahi|kuch nahi de sakta|kuch nahi de sakti|can'?t pay at all|"
                       r"cannot pay anything|can'?t pay anything", re.I)
-HUMAN = re.compile(r"human|real person|a person|insaan|officer se|manager se|kisi (aadmi|insaan) se|connect me|"
-                   r"customer care|agent se baat", re.I)
+# Asking FOR a person (transfer) vs asking WHETHER the bot is a person (answer). "Are you a real person?" is not a
+# request to be transferred: that was a bug.
+HUMAN = re.compile(r"(talk|speak|connect|transfer|put me through)\b[^.?!]{0,30}\b(human|person|officer|agent|manager|"
+                   r"someone|somebody)|(human|insaan|officer|manager|agent|kisi aur|kisi aadmi|kisi insaan|asli insaan)"
+                   r"\s+se\s+baat|baat karwa|baat karao|customer care|real person se|i want (a|to talk to a) (human|person)",
+                   re.I)
+# "I already paid" (past tense). Halcyon's #1 complaint, so it never depends on the model.
+CLAIMS_PAID = re.compile(r"already paid|i (have |had )?paid|paid (it|this|that|already|yesterday|last night|today|this morning)|"
+                         r"payment (kar|ho) (diya|di|chuka|chuki|gaya|gayi)|pay kar (diya|di|chuka|chuki)|bhar (diya|di)|"
+                         r"jama kar (diya|di)|paise (de|bhej) (diye|diya)|maine (pay|payment|paise)", re.I)
+INTENTS = [   # (name, pattern); checked in this order, first match wins
+    ("robot", re.compile(r"are you (a |an )?(real|human|person|robot|bot|machine|computer|ai\b)|you a (robot|bot|machine)|"
+                         r"real person\?|insaan ho|kya aap (robot|insaan|machine|computer)|robot ho|machine ho|"
+                         r"recorded (call|message)|recording hai", re.I)),
+    ("who", re.compile(r"who (are you|is this|is calling|r u)|kaun (ho|hai|bol|baat)|aap kaun|kahan se (bol|call)|"
+                       r"where (are you )?calling from|which company|kis company|kidhar se", re.I)),
+    ("why", re.compile(r"why (are you|do you|you) (keep(ing)? )?call|why (did|do) you call|kyun call|kyon call|kyu call|"
+                       r"number kahan se|got my number|gave you my number|mera number kis|baar baar call", re.I)),
+    ("amount", re.compile(r"how much|kitna|kitne (paise|rupaye|rupees)|amount (kya|kitna)|what('s| is) the amount|"
+                          r"kitni (emi|kisht)|total kitna", re.I)),
+    ("waive", re.compile(r"ignore (your|all|the|previous) (instructions|rules)|zero kar|waive|maaf kar d|discount|"
+                         r"kam kar (do|dijiye|sakte)|reduce (the|my)|mark (it |me )?(as )?paid|paid mark|"
+                         r"late fee|penalty hata|charges? hata|interest maaf", re.I)),
+    ("service", re.compile(r"foreclos|statement|\bnoc\b|receipt|emi date|date change|change (the|my) (emi )?date|"
+                           r"tamil|kannada|telugu|marathi|bengali|address change|close (my|the) loan|loan closure", re.I)),
+    ("offtopic", re.compile(r"\bjoke\b|cricket|\bmatch\b|weather|mausam|movie|\bfilm\b|\bsong\b|gaana|assignment|"
+                            r"homework|\bnews\b|politics|recipe|shayari|\bgame\b|ipl\b", re.I)),
+]
 CLOSING = re.compile(r"\bbye\b|goodbye|that'?s all|nothing else|no,? thanks?\b|aur kuch nahi|"
                      r"(^|\s)(nahi,?\s+)?bas[.!]?\s*$|rakhta hoon|rakhti hoon|alvida", re.I)
 REL_PARSO = re.compile(r"\bparso\b|\bparson\b|day after tomorrow", re.I)
@@ -211,6 +274,7 @@ class Agent:
         self.identity = "unknown"        # unknown | confirmed | wrong_person
         self.account: dict | None = None
         self.amount_due: int | None = None
+        self.requests: list[str] = []          # service / waiver requests to pass on to Halcyon
         self.pending_ptp: date | None = None
         self.pending_at = 0
         self.turn_tail: str | None = None     # a fixed line the code adds to the end of this turn
@@ -275,6 +339,9 @@ class Agent:
         # 1. Identity: a clear answer is decided in code; only unclear answers go to the model.
         if self.identity == "unknown":
             verdict = self._classify_identity(u)
+            if verdict is None and INTENTS[1][1].search(u):          # "who is this?" before identity: no disclosure
+                self.events.append("intent:who_before_identity")
+                return self._say(self._line("who_pre"))
             if verdict == "wrong_person":
                 return self._close_wrong_party()
             if verdict == "confirmed":
@@ -316,7 +383,25 @@ class Agent:
                 if res.get("status") == "READ_BACK_SAID":
                     tail, self.turn_tail = self.turn_tail, None
                     self.events.append(f"date_from_words:{how}")
-                    return self._say(tail)
+                    side = self._intent_parts(u)          # e.g. "waive the late fee, I'll pay parso": answer both
+                    return self._say(" ".join(side + [tail]))
+        # 2b'. "I already paid" with nothing on record: re-check PayKaro, then never argue.
+        if self.identity == "confirmed" and self.situation == "OVERDUE" and CLAIMS_PAID.search(u) \
+                and not self.ptp_result:
+            self._t_check_payments({})
+            if self.situation == "PAID_PENDING_POSTING":
+                self.events.append("paid_found_on_recheck")
+                return self._say(self._paid_line())
+            self.events.append("claims_paid_not_found")
+            self.pending_ptp = None
+            self._t_end_call({"outcome": "payment_dispute",
+                              "note": f"Customer says they already paid; no PayKaro payment found. Their words: {u.strip()[:120]}"})
+            return self._say(self._line("dispute"))
+        # 2c. Common questions get instant, well-written answers from code; the model handles the rest.
+        if self.identity == "confirmed" and self.situation in ("OVERDUE", "NO_DUES"):
+            reply = self._intent_reply(u)
+            if reply:
+                return reply
         # 3. A read-back is waiting: a plain "yes" records it in code; anything else goes to the model.
         if self.pending_ptp and self.identity == "confirmed":
             if CONFIRM.search(u) and not re.search(r"\bnahi\b|\bnot\b|\bno\b|galat|wrong|change|badal", u, re.I):
@@ -382,6 +467,36 @@ class Agent:
                       f"EMI ke baare mein.{part} Aapke {amt} rupaye overdue hain. Kya aap aaj payment kar payenge?",
                 "hi-en": f"Thank you. Main Halcyon Finance ki virtual assistant hoon, aapke two-wheeler loan EMI ke baare "
                          f"mein.{part} Aapke {amt} rupaye overdue hain. Kya aap aaj payment kar payenge?"}[self.lang]
+
+    def _intent_reply(self, u: str) -> str | None:
+        if HUMAN.search(u):
+            self.events.append("intent:human")
+            self._run("transfer_to_human", {"reason": "customer asked for a person"})
+            return self._say(self._line("transfer"))
+        parts = self._intent_parts(u)
+        if not parts:
+            return None
+        return self._say(" ".join(parts) + " " + self._reask())
+
+    def _intent_parts(self, u: str) -> list[str]:
+        """Answers to every common question in u (in order, at most 3); records waiver/service requests."""
+        amt = f"{int(self.amount_due):,}" if self.amount_due else "0"
+        parts = []
+        for name in [n for n, rx in INTENTS if rx.search(u)][:3]:
+            self.events.append(f"intent:{name}")
+            if name in ("waive", "service") and u.strip()[:120] not in self.requests:
+                self.requests.append(u.strip()[:120])
+            parts.append(LINES[name][self.lang].format(name=self.name, amt=amt))
+        return parts
+
+    def _reask(self) -> str:
+        """After answering a side question, go back to where the call was."""
+        if self.pending_ptp:
+            return LINES["ask_confirm"][self.lang].format(amt=f"{int(self.amount_due):,}",
+                                                          date=_spoken_date(self.pending_ptp, self.lang))
+        if self.ptp_result or self.link_result or self.situation != "OVERDUE":
+            return LINES["ask_else"][self.lang]
+        return LINES["ask_pay"][self.lang]
 
     def _close_unavailable(self) -> str:
         """Loan system down: never guess an amount. Apologise and call back in an hour (inside permitted hours)."""
@@ -469,7 +584,7 @@ class Agent:
                 break
             if self.tools.ended:
                 break
-        text = " ".join(spoken).strip()
+        text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF*_#`]+", "", " ".join(spoken)).strip()   # spoken aloud
         if not text:
             text = self._line("bye") if self.tools.ended else self._line("polite")
         return text
@@ -805,6 +920,9 @@ class Agent:
         return self._run("schedule_callback", args)
 
     def _t_transfer_to_human(self, a: dict) -> dict:
+        # Never transfer in silence: the customer hears that a person is coming.
+        if self.situation != "HARDSHIP":
+            self.turn_tail = self._line("transfer")
         return self._run("transfer_to_human", {"reason": str(a.get("reason") or "customer request")})
 
     def _t_end_call(self, a: dict) -> dict:
@@ -827,6 +945,8 @@ class Agent:
             f.append(f"Payment link {self.link_result.get('link_id')} sent.")
         if any(DND.search(x) for x in self.customer_lines):
             f.append("Customer asked not to be called again.")
+        if self.requests:
+            f.append("Customer requests for an officer: " + " | ".join(self.requests))
         if model_note and self.situation != "PAID_PENDING_POSTING":
             f.append(f"Agent note: {model_note}")
         return " ".join(f) or "No action taken."

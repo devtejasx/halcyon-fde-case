@@ -27,7 +27,7 @@ On this laptop's CPU (no GPU) a model reply takes roughly 20–60 s, but most tu
 
 Another OpenAI-compatible endpoint can still be used by setting `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`, but the project needs none.
 
-**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 31 passed.
+**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 59 passed.
 
 **Call logs:** every call (demo, eval or live) is saved to `agent/logs/` as one JSON file (turns, tool calls, the code's decisions, outcome, what was stored at Halcyon) plus a line in `calls.jsonl`. Customer names are masked; the folder is git-ignored. View with `python agent/call_log.py last`. Turn off with `CALL_LOG=0`.
 
@@ -44,8 +44,8 @@ powershell -ExecutionPolicy Bypass -File .\demo.ps1 V
 (or `python agent\call_ui.py`). It opens http://127.0.0.1:8790 in **Chrome or Edge**: allow the microphone when asked. Pick a situation, wait for the ring, then press the green mic (or **M**) and talk. *Auto-listen* turns the mic on again after the agent speaks, like a real call. You can also type in the box.
 
 - Voice in: the browser's speech recognition (Chrome/Edge). It needs internet but no key; Hindi speech arrives in Devanagari and `agent/translit.py` converts it to Roman Hindi for the agent's rules. Choose *Mic: हिंदी* or *Mic: English / Hinglish*.
-- Voice out: the browser's built-in voices (an Indian English voice if Windows has one).
-- The agent: the same code and local Ollama model as everywhere else. Replies from fixed rules are instant; AI replies take ~30 s on this CPU, so the agent says a short "One moment, please" while it thinks, and the model is pre-loaded while the phone rings.
+- Voice out: the browser's voices. **For the most human sound use Microsoft Edge** and choose a *Natural* voice (e.g. *Neerja, English India*) under **Voice settings**, where you can also set speed and pitch and press *Test voice*. The best available voice is picked automatically; offline Windows voices (Heera, Ravi) work but sound robotic. In Hindi calls, amounts, dates and times are spoken the Hindi way ("do hazaar chhe sau assi rupaye", "dopahar do baj kar baavan minute"), one sentence at a time with natural pauses.
+- The agent: the same code and local Ollama model as everywhere else. Common questions (who is calling, why, how much, are you a robot, connect me to a person, waive the fee, foreclosure letter, off-topic) get instant, well-written answers from code in English, Hindi or Hinglish; replies from fixed rules are instant; AI replies take ~30 s on this CPU, so the agent says a short "One moment, please" while it thinks, and the model is pre-loaded while the phone rings.
 - Every call is saved in `agent/logs/` (names masked).
 
 ## Demo script (about 5 min)

@@ -132,9 +132,21 @@
   .empty { color: var(--muted); font-size: 13px; }
   .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .vbtn { background: transparent; border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+  .vbox { position: fixed; top: 58px; right: 28px; width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px; z-index: 40; display: none; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .vbox.on { display: block; }
+  .vbox h4 { margin: 0 0 10px; font-size: 14px; }
+  .vbox label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  .vbox select { width: 100%; background: #0c1424; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 13px; }
+  .vbox input[type=range] { width: 100%; }
+  .vbox .row { display: flex; gap: 8px; margin-top: 12px; }
+  .vbox .tip { font-size: 11.5px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+  .vbox .tip b { color: var(--text); }
   .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #3b1d1d; border: 1px solid #7f2d2d;
     color: #fecaca; padding: 10px 16px; border-radius: 12px; font-size: 13px; display: none; max-width: 640px; z-index: 50; }
-  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } .phone { height: 720px; } }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } .phone { height: 720px; }
+    header.top { flex-wrap: wrap; } header.top .sub { display: none; } }
 </style>
 </head>
 <body>
@@ -143,6 +155,7 @@
     <h1>Halcyon Finance · AI collections call</h1>
     <span class="sub">Speak as the customer. The agent answers by voice.</span>
     <span class="model" id="model">model: …</span>
+    <button class="vbtn" id="vbtn">Voice settings</button>
   </header>
 
   <!-- ============ PHONE -->
@@ -229,6 +242,19 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="vbox" id="vbox">
+  <h4>Agent voice</h4>
+  <label>Voice <span id="v-count"></span></label>
+  <select id="v-voice"></select>
+  <label>Speed <span id="v-rate-l"></span></label>
+  <input type="range" id="v-rate" min="0.7" max="1.5" step="0.05">
+  <label>Pitch <span id="v-pitch-l"></span></label>
+  <input type="range" id="v-pitch" min="0.7" max="1.3" step="0.05">
+  <label>Numbers in Hindi calls</label>
+  <select id="v-num"><option value="hindi">Say them in Hindi (do hazaar chhe sau assi)</option><option value="digits">Let the voice read the digits</option></select>
+  <div class="row"><button class="btn green" id="v-test">Test voice</button><button class="vbtn" id="v-close">Done</button></div>
+  <div class="tip">Most human-sounding: open this page in <b>Microsoft Edge</b> and pick a <b>“Natural”</b> voice, e.g. <b>Neerja (English, India)</b>. They are free and need internet. Offline Windows voices (Heera, Ravi) work too but sound robotic.</div>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -265,23 +291,85 @@ function ringTone(seconds) {
 }
 
 // ------------------------------------------------------------------ voice out (speechSynthesis)
-function pickVoice() {
-  const v = S.voices;
-  const prefer = (fn) => v.find(fn);
-  return prefer(x => /en-IN/i.test(x.lang) && /female|heera|neerja|swara|veena|google/i.test(x.name))
-      || prefer(x => /en-IN/i.test(x.lang)) || prefer(x => /hi-IN/i.test(x.lang)) || prefer(x => /^en/i.test(x.lang)) || null;
+const VOICE_KEY = "halcyon-voice-v1";
+const VS = Object.assign({ voice: "", rate: 1.05, pitch: 1.0, num: "hindi" }, JSON.parse(localStorage.getItem(VOICE_KEY) || "{}"));
+function saveVS() { localStorage.setItem(VOICE_KEY, JSON.stringify(VS)); }
+function voiceScore(v) {               // higher = more human for an Indian collections call
+  let s = 0;
+  if (/natural/i.test(v.name)) s += 100;                       // Edge neural voices
+  if (/online/i.test(v.name)) s += 10;
+  if (/en-IN/i.test(v.lang)) s += 40; else if (/hi-IN/i.test(v.lang)) s += 25; else if (/^en-GB/i.test(v.lang)) s += 8; else if (/^en/i.test(v.lang)) s += 5;
+  if (/neerja|swara|heera|female|zira|aria|jenny/i.test(v.name)) s += 3;   // a female agent, matching "bol rahi hoon"
+  if (/google/i.test(v.name)) s += 6;
+  return s;
 }
-if ("speechSynthesis" in window) { const load = () => S.voices = speechSynthesis.getVoices(); load(); speechSynthesis.onvoiceschanged = load; }
+function voices() { return ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).slice().sort((a, b) => voiceScore(b) - voiceScore(a)); }
+function currentVoice() { const vs = voices(); return vs.find(v => v.name === VS.voice) || vs[0] || null; }
+function fillVoiceBox() {
+  const vs = voices(), sel = $("v-voice"); sel.innerHTML = "";
+  vs.forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + " · " + v.lang + (v.localService ? " · offline" : " · online"); sel.appendChild(o); });
+  const cur = currentVoice(); if (cur) sel.value = cur.name;
+  $("v-count").textContent = vs.length ? "(" + vs.length + " on this browser)" : "(none found)";
+  $("v-rate").value = VS.rate; $("v-pitch").value = VS.pitch; $("v-num").value = VS.num;
+  $("v-rate-l").textContent = "×" + Number(VS.rate).toFixed(2); $("v-pitch-l").textContent = "×" + Number(VS.pitch).toFixed(2);
+}
+if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = fillVoiceBox; }
+
+// numbers and dates read the Hindi way in Hindi/Hinglish calls: 2,680 -> "do hazaar chhe sau assi"
+const HN = ("shoonya ek do teen chaar paanch chhe saat aath nau das gyaarah baarah terah chaudah pandrah solah satrah athaarah unnees bees " +
+  "ikkees baaees teyees chaubees pachchees chhabbees sattaees atthaees untees tees iktees battees taintees chauntees paintees chhattees " +
+  "saintees adtees untaalees chaalees iktaalees bayaalees taintaalees chavaalees paintaalees chhiyaalees saintaalees adtaalees unchaas pachaas " +
+  "ikyaavan baavan tirpan chauvan pachpan chhappan sattaavan atthaavan unsath saath iksath baasath tirsath chausath painsath chhiyaasath " +
+  "sadsath adsath unhattar sattar ikhattar bahattar tihattar chauhattar pachhattar chhihattar sathattar athhattar unaasi assi ikyaasi " +
+  "bayaasi tiraasi chauraasi pachaasi chhiyaasi sattaasi athaasi navaasi nabbe ikyaanave baanave tiraanave chauraanave pachaanave " +
+  "chhiyaanave sattaanave atthaanave ninyaanave").split(" ");
+function hindiNumber(n) {
+  if (n < 100) return HN[n];
+  const parts = [];
+  const lakh = Math.floor(n / 100000); n %= 100000;
+  const haz = Math.floor(n / 1000); n %= 1000;
+  const sau = Math.floor(n / 100); n %= 100;
+  if (lakh) parts.push(hindiNumber(lakh) + " lakh");
+  if (haz) parts.push(HN[haz] + " hazaar");
+  if (sau) parts.push(HN[sau] + " sau");
+  if (n) parts.push(HN[n]);
+  return parts.join(" ");
+}
+function speechText(text) {
+  let t = text.replace(/₹\s?/g, "").replace(/\s+/g, " ");
+  if (S.lang !== "en" && VS.num === "hindi") {
+    t = t.replace(/\b(\d{1,2}):(\d{2})\s?(am|pm)\b/gi, (m, h, mi, ap) => {
+      const H = +h, pm = /pm/i.test(ap);
+      const part = !pm ? "subah" : (H === 12 || H < 4) ? "dopahar" : H < 7 ? "shaam" : "raat";
+      return part + " " + hindiNumber(H) + " baj kar" + (mi === "00" ? "" : " " + hindiNumber(+mi) + " minute");
+    });
+    t = t.replace(/\b\d{1,3}(,\d{2,3})+\b|\b\d+\b/g, m => hindiNumber(parseInt(m.replace(/,/g, ""), 10)));
+  } else {
+    t = t.replace(/\b(\d{1,3}(,\d{3})+)\b/g, m => m.replace(/,/g, ""));
+  }
+  return t;
+}
+let speakToken = 0;
 function speak(text, then) {
   if (!S.speaker || !("speechSynthesis" in window) || !text) { then && then(); return; }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/₹/g, "rupees "));
-  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-IN"; }
-  u.rate = 1.0; u.pitch = 1.05;
-  u.onend = () => { status(""); then && then(); };
-  u.onerror = () => { status(""); then && then(); };
+  const token = ++speakToken;
+  // one sentence at a time: natural pauses, and Chrome stops long utterances early otherwise
+  const parts = speechText(text).split(/(?<=[.?!।])\s+/).map(x => x.trim()).filter(Boolean);
+  const v = currentVoice();
   status("Agent speaking…");
-  speechSynthesis.speak(u);
+  let i = 0;
+  const next = () => {
+    if (token !== speakToken) return;                // cancelled by a newer speak()
+    if (i >= parts.length) { status(""); then && then(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++]);
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-IN"; }
+    u.rate = Number(VS.rate); u.pitch = Number(VS.pitch);
+    u.onend = () => setTimeout(next, 120);
+    u.onerror = () => { if (token === speakToken) { status(""); then && then(); } };
+    speechSynthesis.speak(u);
+  };
+  next();
 }
 
 // ------------------------------------------------------------------ voice in (SpeechRecognition)
@@ -410,8 +498,18 @@ function ruleText(e) {
     hardship: "Hardship detected: collection stopped, handed to a human",
     provoked: "Customer raised police/CIBIL: fixed neutral reply",
     paid_detected_on_recheck: "PayKaro shows the customer has paid",
+    paid_found_on_recheck: "Customer said they paid: PayKaro re-checked, payment found, thanked",
+    claims_paid_not_found: "Customer said they paid, nothing in PayKaro yet: no arguing, noted as a dispute for an officer",
   };
   if (m[e]) return m[e];
+  if (e.startsWith("intent:")) {
+    const k = e.split(":")[1];
+    const what = { who: "who is calling", why: "why we call", robot: "are you a robot", amount: "how much is due",
+      waive: "change / waive the amount (refused, request noted)", service: "service request (noted for an officer)",
+      offtopic: "off-topic (politely declined)", human: "asked for a person: transferred with an announcement",
+      who_before_identity: "who is calling, before identity (nothing disclosed)" }[k] || k;
+    return "Common question answered instantly by code: " + what;
+  }
   if (e.startsWith("date_from_words:")) return "Code read the date from the customer's words (" + e.split(":")[1] + ") and read it back";
   if (e.startsWith("date_outside_window:")) return "Date more than 7 days away: fixed reply asking for an earlier date";
   if (e.startsWith("ptp_date_corrected:")) return "Model proposed a wrong date: corrected by code";
@@ -480,6 +578,16 @@ function markLang() { document.querySelectorAll("#langswitch button").forEach(b 
 
 // ------------------------------------------------------------------ wiring
 $("mic").onclick = listen;
+$("vbtn").onclick = () => { fillVoiceBox(); $("vbox").classList.toggle("on"); };
+$("v-close").onclick = () => $("vbox").classList.remove("on");
+$("v-voice").onchange = (e) => { VS.voice = e.target.value; saveVS(); };
+$("v-rate").oninput = (e) => { VS.rate = Number(e.target.value); $("v-rate-l").textContent = "×" + VS.rate.toFixed(2); saveVS(); };
+$("v-pitch").oninput = (e) => { VS.pitch = Number(e.target.value); $("v-pitch-l").textContent = "×" + VS.pitch.toFixed(2); saveVS(); };
+$("v-num").onchange = (e) => { VS.num = e.target.value; saveVS(); };
+$("v-test").onclick = () => {
+  const prev = S.lang, was = S.speaker; S.speaker = true; S.lang = "hi";
+  speak("Namaste, main Halcyon Finance ki virtual assistant bol rahi hoon. Aapke 2,680 rupaye overdue hain. Kya aap aaj payment kar payenge?", () => { S.lang = prev; S.speaker = was; });
+};
 $("send").onclick = () => { const v = $("typed").value.trim(); if (v) { $("typed").value = ""; send(v); } };
 $("typed").addEventListener("keydown", e => { if (e.key === "Enter") $("send").click(); });
 $("end").onclick = hangUp;

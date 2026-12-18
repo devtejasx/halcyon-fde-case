@@ -47,7 +47,7 @@ $menu = @"
   Proof
    8  Part 1 analysis: kept rate  (53.4% -> 70.6%)
    9  Part 1 analysis: everything
-  10  Part 2 tests (34)  +  agent rule tests (31)
+  10  Part 2 tests (34)  +  agent rule tests (59)
   11  Scripted conversation P2, shown in full
   12  All 8 official scenarios x 3   (slow on CPU: ~15-25 min)
   13  Old v9 agent on P2, for before/after

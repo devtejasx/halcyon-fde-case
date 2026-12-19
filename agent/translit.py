@@ -30,6 +30,22 @@ WORDS = {
     "आप": "aap", "मुझे": "mujhe", "हम": "hum", "तक": "tak", "को": "ko", "का": "ka", "की": "ki", "के": "ke",
     "से": "se", "पर": "par", "और": "aur", "भी": "bhi", "तो": "to", "हो": "ho", "गा": "ga", "पैसे": "paise",
     "पैसा": "paisa", "इंसान": "insaan", "ऑफिसर": "officer", "मैनेजर": "manager", "बात": "baat",
+    # English words that Chrome writes in Devanagari when the mic is set to Hindi
+    "यस": "yes", "येस": "yes", "यश": "yes", "नो": "no", "ओके": "okay", "ओके।": "okay", "हेलो": "hello", "हैलो": "hello",
+    "हलो": "hello", "थैंक": "thank", "थैंक्स": "thanks", "थैंक्यू": "thank you", "यू": "you", "सॉरी": "sorry",
+    "प्लीज": "please", "प्लीज़": "please", "स्पीकिंग": "speaking", "राइट": "right", "करेक्ट": "correct", "डन": "done",
+    "बाय": "bye", "ईएमआई": "emi", "लोन": "loan", "अमाउंट": "amount", "रॉन्ग": "wrong", "टुमारो": "tomorrow",
+    "टुडे": "today", "मंडे": "monday", "ट्यूजडे": "tuesday", "वेडनेसडे": "wednesday", "थर्सडे": "thursday",
+    "फ्राइडे": "friday", "सैटरडे": "saturday", "संडे": "sunday", "बैंक": "bank", "ऐप": "app", "यूपीआई": "upi",
+    "मैच": "match", "क्रिकेट": "cricket", "मौसम": "mausam", "फिल्म": "film", "फ़िल्म": "film", "मूवी": "movie",
+    "गाना": "gaana", "जोक": "joke", "न्यूज़": "news", "न्यूज": "news", "गेम": "game", "आधा": "aadha", "हाफ": "half",
+    "शाम": "shaam", "सुबह": "subah", "दोपहर": "dopahar", "रात": "raat", "बजे": "baje", "बाद": "baad",
+    # common Hindi words (spellings the agent's rules expect)
+    "आपकी": "aapki", "आपका": "aapka", "आपके": "aapke", "मेरी": "meri", "मेरा": "mera", "मेरे": "mere",
+    "रहे": "rahe", "सकते": "sakte", "सकती": "sakti", "सकता": "sakta", "करेंगे": "karenge", "करना": "karna",
+    "करो": "karo", "कीजिए": "kijiye", "हाँजी": "haanji", "हांजी": "haanji", "जीहाँ": "ji haan", "ठीक": "theek",
+    "चलो": "chalo", "अच्छा": "accha", "समझ": "samajh", "बताइए": "bataiye", "बताओ": "batao", "कितने": "kitne",
+    "दिन": "din", "हफ्ते": "hafte", "महीने": "mahine", "सैलरी": "salary", "आएगी": "aayegi", "आएगा": "aayega",
 }
 
 VOWELS = {"अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
@@ -91,12 +107,16 @@ def _word(w: str) -> str:
     return "".join(out)
 
 
+def _norm(w: str) -> str:
+    return w[:-2] + "i" if len(w) > 3 and w.endswith("ee") else w
+
+
 def to_roman(text: str) -> str:
     """Convert any Devanagari words in text to Roman Hindi; leave everything else as it is."""
     if not text or not DEVANAGARI.search(text):
         return text
     text = text.translate(DIGITS).replace("।", ".")
-    return re.sub(r"[\u0900-\u097F]+", lambda m: _word(m.group(0)), text)
+    return re.sub(r"[\u0900-\u097F]+", lambda m: _norm(_word(m.group(0))), text)
 
 
 if __name__ == "__main__":

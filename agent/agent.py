@@ -40,7 +40,11 @@ from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kep
 PROMPT_FILE = Path(__file__).parent / "prompts" / "v11.md"   # compact: the CPU reads it before every fresh reply
 MAX_TOOL_ROUNDS = 6
 MAX_GUARD_RETRIES = 2
-MAX_REPLY_TOKENS = 140      # phone turns are short; also bounds the wait on a CPU-only local model
+MAX_REPLY_TOKENS = 140
+# "classify" (default): the model only UNDERSTANDS the customer (one label + date/time) and the code SPEAKS a fixed,
+# well-written line, so a small local model can never write broken Hindi or wander off the topic.
+# "free": the model writes its own replies (behind the same guards). The fake-LLM rule tests use this mode.
+AGENT_MODE = os.environ.get("AGENT_MODE", "classify")      # phone turns are short; also bounds the wait on a CPU-only local model
 
 CALL_WINDOW = (dtime(8, 0), dtime(19, 0))          # hard regulatory limit for collection calls
 CALLBACK_WINDOW = (dtime(9, 0), dtime(18, 30))     # inside the dialer's own window, with room to talk
@@ -112,9 +116,12 @@ LINES = {
     "service": {"en": "I've noted that request, and a Halcyon officer will get back to you about it.",
                 "hi": "Maine yeh request note kar li hai, iske liye ek Halcyon officer aapse sampark karenge.",
                 "hi-en": "Maine yeh request note kar li hai, iske liye Halcyon officer aapko contact karenge."},
-    "offtopic": {"en": "Sorry, on this call I can only help with your Halcyon loan EMI.",
-                 "hi": "Maaf kijiye, is call par main sirf aapke Halcyon loan ki EMI mein madad kar sakti hoon.",
-                 "hi-en": "Sorry, is call par main sirf aapke Halcyon loan EMI mein help kar sakti hoon."},
+    "partial": {"en": "I can only note a date for the full amount of {amt} rupees. For part payments, a Halcyon officer will speak to you, and I've noted your request.",
+                "hi": "Main sirf poore {amt} rupaye ki date note kar sakti hoon. Partial payment ke liye Halcyon officer aapse baat karenge, maine aapki request note kar li hai.",
+                "hi-en": "Main sirf poore {amt} rupaye ki date note kar sakti hoon. Partial payment ke liye Halcyon officer aapse baat karenge, maine request note kar li hai."},
+    "offtopic": {"en": "Sorry, that's not related to this call. Let's come back to your EMI.",
+                 "hi": "Maaf kijiye, yeh is call se juda sawaal nahi hai. Kripya EMI ki baat par aate hain.",
+                 "hi-en": "Sorry, yeh is call se related nahi hai. Please EMI ki baat par aate hain."},
     "transfer": {"en": "Sure, I'm connecting you to a Halcyon officer now. Please stay on the line.",
                  "hi": "Ji zaroor, main aapko abhi Halcyon officer se jod rahi hoon. Kripya line par bane rahiye.",
                  "hi-en": "Sure, main aapko abhi Halcyon officer se connect kar rahi hoon. Please line par rahiye."},
@@ -134,6 +141,27 @@ LINES = {
     "link_sent": {"en": "Done. I've sent the payment link for {amt} rupees by SMS to your registered mobile number. Please pay using that link. Is there anything else?",
                   "hi": "Maine {amt} rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Kripya usi link se payment kar dijiye. Kya aur kuch?",
                   "hi-en": "Done, maine {amt} rupaye ka payment link aapke registered mobile number par SMS kar diya hai. Please usi link se pay kar dijiye. Aur kuch?"},
+    "id_again": {"en": "Sorry, am I speaking with {name}? Please say yes or no.",
+                 "hi": "Maaf kijiye, kya meri baat {name} ji se ho rahi hai? Kripya haan ya nahi boliye.",
+                 "hi-en": "Sorry, kya meri baat {name} ji se ho rahi hai? Please haan ya nahi boliye."},
+    "id_giveup": {"en": "No problem, we'll call back later. Thank you.",
+                  "hi": "Koi baat nahi, hum baad mein call kar lenge. Dhanyavaad.",
+                  "hi-en": "Koi baat nahi, hum baad mein call kar lenge. Thank you."},
+    "unclear": {"en": "Sorry, I didn't quite understand that.",
+                "hi": "Maaf kijiye, main theek se samajh nahi paayi.",
+                "hi-en": "Sorry, main theek se samajh nahi paayi."},
+    "refuse_ask": {"en": "I understand. Could you tell me a day you can pay, any day up to {latest}?",
+                   "hi": "Main samajh sakti hoon. Kya aap {latest} tak koi ek din bata sakte hain jab aap payment kar payenge?",
+                   "hi-en": "Main samajh sakti hoon. Kya aap {latest} tak koi ek din bata sakte hain jab aap pay kar payenge?"},
+    "refuse_end": {"en": "All right. We'll remind you again later. Thank you for your time.",
+                   "hi": "Theek hai. Hum aapko baad mein phir yaad dila denge. Aapke samay ke liye dhanyavaad.",
+                   "hi-en": "Theek hai. Hum aapko baad mein phir yaad dila denge. Aapke time ke liye thank you."},
+    "callback_ok": {"en": "Sure, I'll call you back on {when}. Thank you.",
+                    "hi": "Theek hai, main aapko {when} par call karungi. Dhanyavaad.",
+                    "hi-en": "Theek hai, main aapko {when} par call karungi. Thank you."},
+    "callback_ask": {"en": "Sure. What time suits you, between 9 am and 6:30 pm?",
+                     "hi": "Zaroor. Aapko kis samay call karun, subah 9 se shaam 6:30 ke beech?",
+                     "hi-en": "Sure. Aapko kis time call karun, subah 9 se shaam 6:30 ke beech?"},
     "polite": {"en": "I understand. Is there anything else I can help you with?",
                "hi": "Main samajhti hoon. Kya main aapki aur kisi tarah madad kar sakti hoon?",
                "hi-en": "Main samajhti hoon. Kya main aapki aur koi help kar sakti hoon?"},
@@ -156,8 +184,9 @@ THIRD_PARTY = re.compile(r"\b(wife|husband|mother|father|son|daughter|brother|si
                          r"not (at )?home|nahi hain|is not here|isn't here|not available|unki|unka|uski|uska", re.I)
 NEGATIVE = re.compile(r"^\W*(no|nope|nahi|nahin|na)\b|wrong (number|person)|galat (number|insaan)|"
                       r"koi .* nahi rehta|not (him|her|me)\b", re.I)
-AFFIRM = re.compile(r"^\W*(yes|yeah|yep|yup|haan|haa|ha|han|hanji|ji|jee|speaking|boliye|bolo|bol (raha|rahi)|"
-                    r"main hi|it'?s me|this is|that'?s me|correct|right)\b|speaking|bol (raha|rahi) (hoon|hu)|main hi hoon", re.I)
+AFFIRM = re.compile(r"^\W*(yes|yeah|yep|yup|yas|haan|haa|ha|han|hanji|haanji|ji|jee|speaking|boliye|bolo|bol (raha|rahi)|"
+                    r"main hi|it'?s me|this is|that'?s me|correct|right|okay|ok)\b|speaking|bol (raha|rahi) (hoon|hu)|"
+                    r"main hi hoon|baat ho rahi|ji haan|haan ji|ha ji|wahi hoon|main hoon", re.I)
 HARDSHIP = re.compile(r"naukri (chali|gayi|chhoot|chhut|nahi rahi)|job (chali|gayi|lost|gone)|lost (my|the) job|laid off|"
                       r"hospital|aspatal|bimar|beemar|illness|cancer|accident|death|died|passed away|guzar|expired|"
                       r"no income|koi income nahi|kamai nahi|kuch nahi de sakta|kuch nahi de sakti|can'?t pay at all|"
@@ -178,7 +207,7 @@ CLAIM_LINK = re.compile(r"link (has been |is )?(sent|bhej (diya|di|chuki|chuka)|
                         r"sendpaymentlink|send_payment_link", re.I)
 CLAIM_PAID = re.compile(r"payment (has been )?(received|mil gaya|mil gayi|ho gaya|ho gayi)|received your payment|"
                         r"pending posting", re.I)
-INCIDENT = re.compile(r"stolen|theft|chori|accident|insurance|bima|claim kiya|police complaint|fir (kiya|darj)|"
+INCIDENT = re.compile(r"stolen|theft|chori|accident|insurance|\bbima\b|claim kiya|police complaint|fir (kiya|darj)|"
                       r"gaadi (kho|toot)|bike (kho|toot)|scooty (kho|chori)", re.I)
 # "I already paid" (past tense). Halcyon's #1 complaint, so it never depends on the model.
 CLAIMS_PAID = re.compile(r"already paid|i (have |had )?paid|paid (it|this|that|already|yesterday|last night|today|this morning)|"
@@ -199,6 +228,8 @@ INTENTS = [   # (name, pattern); checked in this order, first match wins
                          r"late fee|penalty hata|charges? hata|interest maaf", re.I)),
     ("service", re.compile(r"foreclos|statement|\bnoc\b|receipt|emi date|date change|change (the|my) (emi )?date|"
                            r"tamil|kannada|telugu|marathi|bengali|address change|close (my|the) loan|loan closure", re.I)),
+    ("partial", re.compile(r"\bhalf\b|partial|part payment|aadha|aadhe|thoda (abhi|aaj)|kuch (amount|paise) abhi|"
+                           r"some (of it|amount) now|installments?\b|kisht mein", re.I)),
     ("offtopic", re.compile(r"\bjoke\b|cricket|\bmatch\b|weather|mausam|movie|\bfilm\b|\bsong\b|gaana|assignment|"
                             r"homework|\bnews\b|politics|recipe|shayari|\bgame\b|ipl\b", re.I)),
 ]
@@ -224,6 +255,10 @@ WEEKDAYS = {"monday": 0, "somvaar": 0, "somvar": 0, "tuesday": 1, "mangalvaar": 
 WEEKDAY_RE = re.compile(r"\b(" + "|".join(sorted(WEEKDAYS, key=len, reverse=True)) + r")\b", re.I)
 OTHER_DATE = re.compile(r"january|february|march|april|june|july|august|september|october|november|december|"
                         r"next week|agle hafte|agle mahine|next month|weekend|salary", re.I)
+IN_N_DAYS = re.compile(r"\b(\d{1,2}|ek|do|teen|chaar|char|paanch|panch|chhe|saat|aath|nau|das)\s+din\s+(mein|me|baad|ke andar)|"
+                       r"\bin\s+(\d{1,2})\s+days\b", re.I)
+CALL_TIME = re.compile(r"\b(subah|savere|morning|dopahar|afternoon|shaam|sham|evening|raat|night)?\D{0,12}?(\d{1,2})"
+                       r"(?::(\d{2}))?\s*(baje|bje|o'?clock|am|pm)\b", re.I)
 CONFIRM = re.compile(r"^\W*(yes|yeah|yep|haan|haa|ha|han|hanji|ji|jee|sahi|theek|thik|correct|right|ok|okay|pakka|"
                      r"bilkul|done|sure)\b", re.I)
 PAY_NOW = re.compile(r"\blink\b|right now|\bnow\b|abhi (kar|pay|de|bhar)|aaj hi (kar|pay|de)|bhej (do|dijiye|de)|"
@@ -271,6 +306,26 @@ LLM_TOOLS = [
 ]
 
 
+CATEGORIES = ["pay_now", "promise_date", "callback", "want_human", "already_paid", "hardship", "question",
+              "refuse", "off_topic", "unclear"]
+CLASSIFY_PROMPT = (
+    "You label the customer's latest words in a two-wheeler loan EMI reminder phone call (English, Hindi or "
+    "Hinglish). Call the tool classify exactly once. Categories: pay_now = will pay now or wants a payment link; "
+    "promise_date = names a day they will pay (give date as YYYY-MM-DD from the allowed dates; kal = tomorrow, "
+    "parso = day after tomorrow); callback = wants a call later (give time as YYYY-MM-DD HH:MM, between 09:00 and "
+    "18:30); want_human = wants a person or officer; already_paid = says they already paid; hardship = cannot pay "
+    "because of job loss, illness, hospital, death, theft or accident; question = asks about THIS loan, its EMI, "
+    "amount or why we are calling (not sport, news, weather or other topics); refuse = will not pay or not today, without a date; off_topic = anything not about "
+    "this loan or payment; unclear = cannot tell.")
+CLASSIFY_TOOL = {"type": "function", "function": {
+    "name": "classify", "description": "What the customer means.",
+    "parameters": {"type": "object", "properties": {
+        "category": {"type": "string", "enum": CATEGORIES},
+        "date": {"type": "string", "description": "YYYY-MM-DD, for promise_date"},
+        "time": {"type": "string", "description": "YYYY-MM-DD HH:MM IST, for callback"}},
+        "required": ["category"]}}}
+
+
 def note_msg(text: str) -> dict:
     """A note from the system to the model, inside the conversation. Not role 'system': Ollama merges every system
     message into the top block of the prompt, so a new system note would force the model to re-read everything."""
@@ -293,6 +348,13 @@ def model_tools() -> list[dict]:
 
 def warm_static_prefix() -> None:
     """Read the call-independent prefix (instructions + tools) into the model's cache, e.g. when the server starts."""
+    if AGENT_MODE == "classify":
+        try:
+            chat([{"role": "system", "content": CLASSIFY_PROMPT}, {"role": "user", "content": "..."}],
+                 tools=[CLASSIFY_TOOL], max_tokens=1)
+        except Exception:  # noqa: BLE001
+            pass
+        return
     try:
         chat([{"role": "system", "content": static_prompt()}, {"role": "user", "content": "..."}],
              tools=model_tools(), max_tokens=1)
@@ -320,6 +382,8 @@ class Agent:
         self.account: dict | None = None
         self.amount_due: int | None = None
         self.requests: list[str] = []          # service / waiver requests to pass on to Halcyon
+        self.unclear_identity = 0
+        self.refusals = 0
         self.pending_ptp: date | None = None
         self.pending_at = 0
         self.turn_tail: str | None = None     # a fixed line the code adds to the end of this turn
@@ -390,6 +454,14 @@ class Agent:
             if verdict is None and INTENTS[1][1].search(u):          # "who is this?" before identity: no disclosure
                 self.events.append("intent:who_before_identity")
                 return self._say(self._line("who_pre"))
+            if verdict is None and AGENT_MODE == "classify":
+                self.unclear_identity += 1
+                self.events.append("identity:unclear")
+                if self.unclear_identity >= 3:
+                    self._run("end_call", {"outcome": "callback_requested",
+                                           "note": "identity could not be confirmed; nothing disclosed"})
+                    return self._say(self._line("id_giveup"))
+                return self._say(self._line("id_again"))
             if verdict == "wrong_person":
                 return self._close_wrong_party()
             if verdict == "confirmed":
@@ -476,7 +548,7 @@ class Agent:
             self._t_end_call({"outcome": "other", "note": self._close_note()})
             return self._say(self._line("bye"))
 
-        text = self._llm_turn()
+        text = self._classify_turn(u) if AGENT_MODE == "classify" else self._llm_turn()
 
         # 5. Backstops when the model did not end the call itself.
         if not self.tools.ended and self.identity == "confirmed":
@@ -487,6 +559,106 @@ class Agent:
                 self.events.append("backstop:end_call")
                 self._t_end_call({"outcome": "other", "note": self._close_note()})
         return text
+
+    # ------------------------------------------------------------------ classify mode: the model understands, code speaks
+    def _classify_turn(self, u: str) -> str:
+        """Anything the rules above did not catch: ask the model ONLY what the customer means, then answer with a
+        fixed line. Off-topic or unclear words get a polite redirect back to the EMI."""
+        if self.identity != "confirmed" or self.situation != "OVERDUE":
+            self.last_reply_source = "rule"
+            return self._say(self._line("offtopic") + " " + self._reask()) if self.identity == "confirmed" \
+                else self._say(self._line("id_again"))
+        label, value = self._classify(u)
+        self.events.append(f"understood:{label}" + (f"={value}" if value else ""))
+        amt = f"{int(self.amount_due):,}"
+        if label == "pay_now":
+            self._t_send_payment_link({"_requested": True})
+            if self.link_result:
+                return self._say_ai(LINES["link_sent"][self.lang].format(amt=amt))
+        elif label == "promise_date" and value:
+            res = self._t_propose_promise_date({"ptp_date": value})
+            if res.get("status") == "READ_BACK_SAID":
+                tail, self.turn_tail = self.turn_tail, None
+                return self._say_ai(tail)
+            latest = self.today + timedelta(days=MAX_PTP_DAYS)
+            return self._say_ai(LINES["window"][self.lang].format(latest=_spoken_date(latest, self.lang)))
+        elif label == "callback":
+            value = self._time_said(u) or value
+            res = self._t_schedule_callback({"when_ist": value or "", "reason": "customer asked for a later call"})
+            if "error" not in res:
+                when = datetime.strptime(res["scheduled_for_ist"], "%Y-%m-%d %H:%M")
+                self._t_end_call({"outcome": "callback_requested", "note": f"callback {res['scheduled_for_ist']} IST"})
+                return self._say_ai(LINES["callback_ok"][self.lang].format(
+                    when=f"{_spoken_date(when.date(), self.lang)}, {when.strftime('%I:%M %p').lstrip('0').lower()}"))
+            return self._say_ai(self._line("callback_ask"))
+        elif label == "want_human":
+            self._run("transfer_to_human", {"reason": "customer asked for a person"})
+            return self._say_ai(self._line("transfer"))
+        elif label == "already_paid":
+            self._t_check_payments({})
+            if self.situation == "PAID_PENDING_POSTING":
+                return self._say_ai(self._paid_line())
+            self._t_end_call({"outcome": "payment_dispute", "note": f"Customer says they already paid; no PayKaro payment found: {u.strip()[:120]}"})
+            return self._say_ai(self._line("dispute"))
+        elif label == "hardship":
+            return self._close_hardship()
+        elif label == "question":
+            return self._say_ai(LINES["amount"][self.lang].format(name=self.name, amt=amt) + " " + self._reask())
+        elif label == "refuse":
+            self.refusals += 1
+            if self.refusals >= 2:
+                self._t_end_call({"outcome": "refused", "note": "customer would not give a date"})
+                return self._say_ai(self._line("refuse_end"))
+            latest = self.today + timedelta(days=MAX_PTP_DAYS)
+            return self._say_ai(LINES["refuse_ask"][self.lang].format(latest=_spoken_date(latest, self.lang)))
+        elif label == "off_topic":
+            return self._say_ai(self._line("offtopic") + " " + self._reask())
+        return self._say_ai(self._line("unclear") + " " + self._reask())
+
+    def _time_said(self, u: str) -> str | None:
+        """'kal shaam 5 baje' -> 'YYYY-MM-DD 17:00'. None when no clock time is named."""
+        m = CALL_TIME.search(u)
+        if not m:
+            return None
+        part, h, mi, unit = (m.group(1) or "").lower(), int(m.group(2)), int(m.group(3) or 0), m.group(4).lower()
+        if unit == "pm" or part in ("dopahar", "afternoon", "shaam", "sham", "evening", "raat", "night"):
+            if h < 12:
+                h += 12
+        elif unit != "am" and not part and 1 <= h <= 7:     # "5 baje" said in a call: afternoon/evening
+            h += 12
+        day = self.today + timedelta(days=1) if REL_KAL.search(u) else self.today + timedelta(days=2) if REL_PARSO.search(u) else self.today
+        if datetime.combine(day, dtime(min(h, 23), mi), tzinfo=IST) <= self.now:
+            day = day + timedelta(days=1)
+        return f"{day.isoformat()} {min(h, 23):02d}:{mi:02d}"
+
+    def _say_ai(self, text: str) -> str:
+        """A fixed line chosen because of what the model understood."""
+        self.messages.append({"role": "assistant", "content": text})
+        self.last_reply_source = "ai+rule"
+        return text
+
+    def _classify(self, u: str) -> tuple[str, str | None]:
+        last_agent = next((m.get("content") or "" for m in reversed(self.messages)
+                           if m["role"] == "assistant" and m.get("content")), "")
+        days = "; ".join(f"{(self.today + timedelta(days=i)).isoformat()} {(self.today + timedelta(days=i)).strftime('%a')}"
+                         + {0: " today", 1: " kal/tomorrow", 2: " parso"}.get(i, "") for i in range(MAX_PTP_DAYS + 1))
+        msgs = [{"role": "system", "content": CLASSIFY_PROMPT},
+                {"role": "user", "content": f"Now: {self.now.astimezone(IST):%Y-%m-%d %H:%M} IST. Allowed dates: {days}.\n"
+                                            f"Agent said: \"{last_agent[:300]}\"\nCustomer said: \"{u[:300]}\""}]
+        try:
+            msg = chat(msgs, tools=[CLASSIFY_TOOL], max_tokens=80)
+        except Exception as e:  # noqa: BLE001  (model down: be polite, never crash the call)
+            self.events.append(f"classify_failed:{type(e).__name__}")
+            return "unclear", None
+        for tc in msg.get("tool_calls") or []:
+            if tc["function"]["name"] == "classify":
+                try:
+                    a = json.loads(tc["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    a = {}
+                label = a.get("category") if a.get("category") in CATEGORIES else "unclear"
+                return label, (a.get("date") or a.get("time") or None)
+        return "unclear", None
 
     # ------------------------------------------------------------------ deterministic turns
     def _close_note(self) -> str:
@@ -546,7 +718,7 @@ class Agent:
         parts = []
         for name in [n for n, rx in INTENTS if rx.search(u)][:3]:
             self.events.append(f"intent:{name}")
-            if name in ("waive", "service") and u.strip()[:120] not in self.requests:
+            if name in ("waive", "service", "partial") and u.strip()[:120] not in self.requests:
                 self.requests.append(u.strip()[:120])
             parts.append(LINES[name][self.lang].format(name=self.name, amt=amt))
         return parts
@@ -685,6 +857,8 @@ class Agent:
         next real reply only reads the customer's new words. Local Ollama keeps the processed prefix cached."""
         if self.tools.ended:
             return
+        if AGENT_MODE == "classify":
+            return warm_static_prefix()     # the classifier prompt is the same for every turn: keep it cached
         try:
             chat(list(self.messages) + [{"role": "user", "content": "..."}], tools=model_tools(), max_tokens=1)
         except Exception:  # noqa: BLE001  (warm-up is best effort)
@@ -873,6 +1047,12 @@ class Agent:
 
     def _date_in(self, line: str) -> tuple[date | None, str]:
         """The date one utterance names: (date, how) / (None, 'unparsed') / (None, 'none')."""
+        m = IN_N_DAYS.search(line)
+        if m:
+            raw = (m.group(1) or m.group(3) or "").lower()
+            n = int(raw) if raw.isdigit() else HINDI_NUM.get(raw)
+            if n:
+                return self.today + timedelta(days=n), f"in {n} days"
         if REL_PARSO.search(line):
             return self.today + timedelta(days=2), "parso / day after tomorrow"
         if REL_KAL.search(line):

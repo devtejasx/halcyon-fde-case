@@ -26,6 +26,10 @@
 
 What stays with the model: the introduction, answering questions, objections, working out which date the customer means, negotiating a date inside the 7-day window, "already paid" when nothing is found (don't argue, `payment_dispute`), requests for a human or a callback, and language/tone.
 
+## The model understands, the code speaks (default: `AGENT_MODE=classify`)
+
+When nothing in the rules matches, the local model is asked only *what the customer means*: one label (pay now, a date, a callback, wants a person, already paid, hardship, a question about the loan, refuses, off-topic, unclear) plus a date or time. The code then answers with a fixed, well-written line in the customer's language and acts (sends the link, reads back the date, books the callback…). Off-topic and unclear get: *"Maaf kijiye, yeh is call se juda sawaal nahi hai. Kripya EMI ki baat par aate hain."* Identity is decided entirely in code (unclear → ask again, three times → polite close), so nothing is said before it. Why: the 7B model's free-text Hindi was broken (a real call: *"kuch baat karte hai? Kya aap kisi din kuch kar sakte hain?"*), while its *understanding* is good. `AGENT_MODE=free` restores free text behind the same guards.
+
 ## Speed on a CPU-only laptop
 
 The local 7B model reads its whole prompt before every reply, at roughly 20–25 tokens a second on this CPU. Three changes took an AI reply from 30–60 s to about 10–15 s:
@@ -41,7 +45,7 @@ A 3B model was twice as fast but answered a stolen-bike question with "the EMI i
 
 ## Testing
 
-1. **`test_agent_rules.py`: 68 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
+1. **`test_agent_rules.py`: 82 tests with a scripted fake LLM that deliberately does the wrong thing** (saves "kal" as yesterday, leaks the amount to a spouse, threatens, sends a link for ₹99,999, books a callback at 8 pm…) and checks that the code stops it. No key, runs in 0.5 s. This is how I know the guarantees hold **regardless of model**.
 2. **`run_eval.py` on real models (3 trials per scenario).** The production v9 baseline passes **3/8**. v10:
 
    | Model | Result | File |

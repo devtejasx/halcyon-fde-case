@@ -9,7 +9,8 @@ import json
 import re
 import os
 
-os.environ.setdefault("CALL_LOG", "0")      # rule tests don't write call logs (one test turns it on)
+os.environ.setdefault("CALL_LOG", "0")
+os.environ["AGENT_MODE"] = "free"      # these tests script what the model writes; classify-mode tests switch it      # rule tests don't write call logs (one test turns it on)
 from datetime import date, datetime
 
 import pytest
@@ -506,3 +507,86 @@ def test_model_cannot_claim_a_link_or_payment_that_did_not_happen(monkeypatch):
     fake.steps = [bad, bad, bad]
     out = a.respond("Theek hai, aur batao kya karna hai?")
     assert "sent" not in out.lower() and "received" not in out.lower() and api.links == []
+
+
+# ---------------------------------------------------------------- classify mode (the call screen's default)
+class FakeClassifier:
+    def __init__(self, labels):
+        self.labels = list(labels)
+        self.calls = 0
+
+    def __call__(self, messages, tools=None, temperature=0.2, max_tokens=None):
+        self.calls += 1
+        if max_tokens == 1:
+            return {"role": "assistant", "content": ""}
+        lab = self.labels.pop(0) if self.labels else {"category": "unclear"}
+        return {"role": "assistant", "content": None, "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "classify", "arguments": json.dumps(lab)}}]}
+
+
+def classify_agent(monkeypatch, labels, lang="hi", **kw):
+    monkeypatch.setattr(agent_mod, "AGENT_MODE", "classify")
+    sc = scenario(language=lang, **kw)
+    now, api, tools = build(sc)
+    fake = FakeClassifier(labels)
+    monkeypatch.setattr(agent_mod, "chat", fake)
+    a = agent_mod.Agent(tools, now, {"name": "Imran Khan", "loan_id": sc["loan_id"], "language": lang})
+    a.respond(None)
+    return a, api, tools, fake
+
+
+def test_screenshot_call_yes_in_hindi_letters_is_understood(monkeypatch):
+    import translit
+    a, api, tools, fake = classify_agent(monkeypatch, [{"category": "question"}])
+    out = a.respond(translit.to_roman("यस आपकी बात हो रही है"))
+    assert a.identity == "confirmed" and "2,680 rupaye overdue" in out and fake.calls == 0
+    out = a.respond(translit.to_roman("क्या कर सकते हैं"))
+    assert "2,680" in out and ("payment kar payenge" in out or "kab tak" in out)
+
+
+def test_unclear_identity_never_reaches_the_model(monkeypatch):
+    a, api, tools, fake = classify_agent(monkeypatch, [])
+    out = a.respond("Hmm?")
+    assert a.identity == "unknown" and "haan ya nahi" in out and fake.calls == 0
+    a.respond("...")
+    out = a.respond("?")
+    assert tools.ended and "baad mein call" in out and api.ptps == []
+
+
+@pytest.mark.parametrize("label,check", [
+    ({"category": "off_topic"}, lambda out, api, tools: "juda sawaal nahi" in out and not tools.ended),
+    ({"category": "unclear"}, lambda out, api, tools: "samajh nahi paayi" in out and not tools.ended),
+    ({"category": "promise_date", "date": "2026-10-30"}, lambda out, api, tools: "30 October" in out and api.ptps == []),
+    ({"category": "promise_date", "date": "2026-11-25"}, lambda out, api, tools: "3 November" in out and api.ptps == []),
+    ({"category": "pay_now"}, lambda out, api, tools: len(api.links) == 1 and "SMS" in out),
+    ({"category": "callback", "time": "2026-10-27 17:00"}, lambda out, api, tools: tools.outcome == "callback_requested"),
+    ({"category": "callback", "time": "2026-10-27 21:00"}, lambda out, api, tools: not tools.ended and "6:30" in out),
+    ({"category": "want_human"}, lambda out, api, tools: tools.outcome == "transferred_human"),
+    ({"category": "hardship"}, lambda out, api, tools: tools.outcome == "transferred_human"),
+    ({"category": "already_paid"}, lambda out, api, tools: tools.outcome == "payment_dispute"),
+])
+def test_every_label_gets_a_fixed_safe_reply(monkeypatch, label, check):
+    a, api, tools, fake = classify_agent(monkeypatch, [label])
+    a.respond("Haan ji.")
+    out = a.respond("<something the rules do not recognise>")
+    assert check(out, api, tools), out
+    assert a.last_reply_source in ("ai+rule", "rule")
+
+
+def test_two_refusals_end_the_call_politely(monkeypatch):
+    a, api, tools, fake = classify_agent(monkeypatch, [{"category": "refuse"}, {"category": "refuse"}])
+    a.respond("Haan ji.")
+    first = a.respond("Nahi dunga abhi.")
+    assert "koi ek din" in first and not tools.ended
+    a.respond("Bola na nahi.")
+    assert tools.outcome == "refused"
+
+
+def test_model_down_still_gives_a_polite_reply(monkeypatch):
+    a, api, tools, fake = classify_agent(monkeypatch, [])
+    def boom(*a, **k):
+        raise RuntimeError("LLM unreachable")
+    a.respond("Haan ji.")
+    monkeypatch.setattr(agent_mod, "chat", boom)
+    out = a.respond("<anything>")
+    assert "samajh nahi paayi" in out and not tools.ended

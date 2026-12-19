@@ -27,7 +27,7 @@ On this laptop's CPU (no GPU) a model reply takes roughly 20–60 s, but most tu
 
 Another OpenAI-compatible endpoint can still be used by setting `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`, but the project needs none.
 
-**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 68 passed.
+**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 82 passed.
 
 **Call logs:** every call (demo, eval or live) is saved to `agent/logs/` as one JSON file (turns, tool calls, the code's decisions, outcome, what was stored at Halcyon) plus a line in `calls.jsonl`. Customer names are masked; the folder is git-ignored. View with `python agent/call_log.py last`. Turn off with `CALL_LOG=0`.
 

@@ -59,7 +59,9 @@ WORDS = {
     "online": "ऑनलाइन", "bank": "बैंक", "ok": "ओके", "okay": "ओके", "hi": "हाय", "salary": "सैलरी",
     "hindi": "हिंदी", "hinglish": "हिंग्लिश", "english": "इंग्लिश", "rupees": "रुपये", "credit": "क्रेडिट",
     "manager": "मैनेजर", "team": "टीम", "message": "मैसेज", "phone": "फ़ोन", "mobile": "मोबाइल",
-    "usi": "उसी", "done": "डन", "case": "केस", "insurance": "इंश्योरेंस", "chori": "चोरी", "accident": "एक्सीडेंट", "bike": "बाइक",
+    "aate": "आते", "beech": "बीच", "boliye": "बोलिए", "denge": "देंगे", "dila": "दिला", "jab": "जब", "juda": "जुड़ा",
+    "karun": "करूँ", "karungi": "करूँगी", "kis": "किस", "paayi": "पाई", "related": "रिलेटेड", "samajh": "समझ",
+    "sawaal": "सवाल", "poore": "पूरे", "partial": "पार्शियल", "usi": "उसी", "done": "डन", "case": "केस", "insurance": "इंश्योरेंस", "chori": "चोरी", "accident": "एक्सीडेंट", "bike": "बाइक",
     "promise": "प्रॉमिस", "check": "चेक", "letter": "लेटर", "statement": "स्टेटमेंट", "late": "लेट", "fee": "फ़ी",
     # common names (the demo customers and frequent Indian names)
     "sunil": "सुनील", "kumar": "कुमार", "sharma": "शर्मा", "rohit": "रोहित", "amit": "अमित", "joshi": "जोशी",

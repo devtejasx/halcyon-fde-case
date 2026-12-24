@@ -590,3 +590,51 @@ def test_model_down_still_gives_a_polite_reply(monkeypatch):
     monkeypatch.setattr(agent_mod, "chat", boom)
     out = a.respond("<anything>")
     assert "samajh nahi paayi" in out and not tools.ended
+
+
+# ---------------------------------------------------------------- hosted demo: small_model.py does the classify step
+def small_agent(monkeypatch, *lines, lang="hi", **kw):
+    a, api, tools, fake = classify_agent(monkeypatch, [], lang=lang, **kw)
+    monkeypatch.setattr(agent_mod, "UNDERSTANDING", "small")
+    out = [a.respond(x) for x in lines]
+    assert fake.calls == 0                      # no language model anywhere
+    return a, api, tools, out
+
+
+@pytest.mark.parametrize("lang,ask,answer,when", [
+    ("en", "I'm busy right now, call me later", "Tomorrow at 11 am", "2026-10-28 11:00"),
+    ("hi", "Abhi busy hoon baad mein call karo", "Kal subah", "2026-10-28 10:00"),
+    ("hi-en", "I am driving, please call back", "Shaam 5 baje", "2026-10-27 17:00"),
+])
+def test_answer_to_what_time_suits_you_is_a_callback_not_a_promise(monkeypatch, lang, ask, answer, when):
+    a, api, tools, out = small_agent(monkeypatch, "Haan ji.", ask, answer, lang=lang)
+    assert "6:30" in out[1]
+    booked = [t["result"].get("scheduled_for_ist") for t in tools.log if t["name"] == "schedule_callback"]
+    assert booked[-1] == when and tools.outcome == "callback_requested" and api.ptps == [] and a.pending_ptp is None
+
+
+def test_paying_instead_of_naming_a_call_time_still_works(monkeypatch):
+    a, api, tools, out = small_agent(monkeypatch, "Yes", "call me later", "Actually I will pay tomorrow", "Yes", lang="en")
+    assert [p["ptp_date"] for p in api.ptps] == ["2026-10-28"]
+
+
+@pytest.mark.parametrize("last", ["Mil gaya, thanks.", "Nahi", "Okay thank you", "No", "Theek hai ji"])
+def test_thanks_or_no_after_saving_closes_the_call_politely(monkeypatch, last):
+    a, api, tools, out = small_agent(monkeypatch, "Haan ji.", "Link bhej do", last)
+    assert tools.outcome == "payment_link_sent" and len(api.links) == 1
+
+
+def test_no_after_a_saved_promise_is_not_a_refusal(monkeypatch):
+    a, api, tools, out = small_agent(monkeypatch, "Haan ji.", "Kal kar dunga", "Haan", "Nahi")
+    assert tools.outcome == "ptp_recorded" and a.refusals == 0
+
+
+def test_willing_but_no_day_named_asks_for_a_day(monkeypatch):
+    a, api, tools, out = small_agent(monkeypatch, "Yes", "I'll pay when my salary comes", lang="en")
+    assert "Could you tell me a day" in out[-1] and a.refusals == 0 and not tools.ended
+
+
+def test_unsure_classifier_asks_again_instead_of_guessing():
+    import small_model
+    assert small_model.classify("zxcv qqq wrtp")[0] == "unclear"
+    assert small_model.score("heldout.txt", show=False)[0] >= 43

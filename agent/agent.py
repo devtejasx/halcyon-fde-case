@@ -33,6 +33,7 @@ from pathlib import Path
 
 import os
 
+import small_model
 from call_log import CallLog
 from llm import chat, settings
 from tools import IST, TOOL_SCHEMAS, ToolRunner  # noqa: F401  (TOOL_SCHEMAS kept for compatibility)
@@ -45,6 +46,10 @@ MAX_REPLY_TOKENS = 140
 # well-written line, so a small local model can never write broken Hindi or wander off the topic.
 # "free": the model writes its own replies (behind the same guards). The fake-LLM rule tests use this mode.
 AGENT_MODE = os.environ.get("AGENT_MODE", "classify")      # phone turns are short; also bounds the wait on a CPU-only local model
+
+# Who does the "classify" step: "llm" (default: the local Ollama model) or "small" (small_model.py, for a web host that
+# cannot run a language model). Rules, dates, amounts and spoken lines are the same either way.
+UNDERSTANDING = os.environ.get("UNDERSTANDING", "llm")
 
 CALL_WINDOW = (dtime(8, 0), dtime(19, 0))          # hard regulatory limit for collection calls
 CALLBACK_WINDOW = (dtime(9, 0), dtime(18, 30))     # inside the dialer's own window, with room to talk
@@ -265,6 +270,11 @@ PAY_NOW = re.compile(r"\blink\b|right now|\bnow\b|abhi (kar|pay|de|bhar)|aaj hi 
                      r"send (it|me)|pay kar (deta|deti|dunga|dungi) abhi|kar deti hoon|kar deta hoon", re.I)
 CALL_REQ = re.compile(r"\bcall\b|phone|baat kar|ring|baad mein", re.I)   # 'kal call karna' is a callback, not a promise
 PAST_TENSE = re.compile(r"kiya tha|kar diya|kar chuka|kar chuki|bhar diya|already|paid|pay kiya|de diya|tha\b", re.I)
+# After a promise or link is saved, "thanks" / "okay" / a bare "no" (to "anything else?") means the call is done.
+ALL_DONE = re.compile(r"^\W*(no|nope|nahi|nahin|na|ok|okay|theek hai|thik hai|accha|acha|done|got it|mil gaya|mil gayi|"
+                      r"received|great|fine|thanks?|thank you|shukriya|dhanyavaad)\b[\s,.!]*(it'?s |it )?(ok|okay|ji|thanks?|"
+                      r"thank you|shukriya|dhanyavaad|got it|received|mil gaya|mil gayi|fine|theek hai|hai|bas|bye)*[\s,.!]*$",
+                      re.I)
 DND = re.compile(r"don'?t call|do not call|stop calling|call mat|mat karo|call band|phone mat", re.I)
 
 LLM_TOOLS = [
@@ -348,6 +358,8 @@ def model_tools() -> list[dict]:
 
 def warm_static_prefix() -> None:
     """Read the call-independent prefix (instructions + tools) into the model's cache, e.g. when the server starts."""
+    if UNDERSTANDING == "small":
+        return
     if AGENT_MODE == "classify":
         try:
             chat([{"role": "system", "content": CLASSIFY_PROMPT}, {"role": "user", "content": "..."}],
@@ -386,6 +398,7 @@ class Agent:
         self.refusals = 0
         self.pending_ptp: date | None = None
         self.pending_at = 0
+        self.asked_call_time = False         # we just asked "what time suits you?": the next time named is a callback
         self.turn_tail: str | None = None     # a fixed line the code adds to the end of this turn
         self.last_reply_source = "rule"       # "rule" (fixed line in code), "ai" (model) or "ai+rule"
         self.situation: str | None = None
@@ -483,6 +496,12 @@ class Agent:
             self.events.append("incident")
             self._run("transfer_to_human", {"reason": "theft / accident / insurance: " + u.strip()[:80]})
             return self._say(self._line("incident"))
+        # 1b. The answer to "what time suits you?" is a callback time, never a promise to pay.
+        if self.asked_call_time and self.situation == "OVERDUE" and not re.search(r"\bpay|payment|bhar d|de d[eu]", u, re.I):
+            self.asked_call_time = False
+            when = self._time_said(u) or self._part_of_day_said(u)
+            if when:
+                return self._book_callback(when)
         # 2. Hardship: collection stops in code, a human takes over.
         if self.identity == "confirmed" and self.situation == "OVERDUE" and HARDSHIP.search(u):
             return self._close_hardship()
@@ -544,7 +563,9 @@ class Agent:
                 return self._say(tail) if "error" not in res else self._llm_turn()
             self.pending_ptp = None
         # 4. The customer is saying goodbye: end in code with the outcome the facts support.
-        if self.identity == "confirmed" and CLOSING.search(u) and not HUMAN.search(u):
+        settled = bool(self.ptp_result or self.link_result)
+        if self.identity == "confirmed" and not HUMAN.search(u) and (
+                CLOSING.search(u) or (settled and ALL_DONE.search(u))):
             self._t_end_call({"outcome": "other", "note": self._close_note()})
             return self._say(self._line("bye"))
 
@@ -571,6 +592,8 @@ class Agent:
         label, value = self._classify(u)
         self.events.append(f"understood:{label}" + (f"={value}" if value else ""))
         amt = f"{int(self.amount_due):,}"
+        if (self.ptp_result or self.link_result) and label in ("refuse", "unclear", "promise_date"):
+            return self._say_ai(self._line("ask_else"))       # already settled: never ask for a date again
         if label == "pay_now":
             self._t_send_payment_link({"_requested": True})
             if self.link_result:
@@ -582,15 +605,11 @@ class Agent:
                 return self._say_ai(tail)
             latest = self.today + timedelta(days=MAX_PTP_DAYS)
             return self._say_ai(LINES["window"][self.lang].format(latest=_spoken_date(latest, self.lang)))
+        elif label == "promise_date":          # "when my salary comes": willing, but no day named. Ask for one.
+            latest = self.today + timedelta(days=MAX_PTP_DAYS)
+            return self._say_ai(LINES["refuse_ask"][self.lang].format(latest=_spoken_date(latest, self.lang)))
         elif label == "callback":
-            value = self._time_said(u) or value
-            res = self._t_schedule_callback({"when_ist": value or "", "reason": "customer asked for a later call"})
-            if "error" not in res:
-                when = datetime.strptime(res["scheduled_for_ist"], "%Y-%m-%d %H:%M")
-                self._t_end_call({"outcome": "callback_requested", "note": f"callback {res['scheduled_for_ist']} IST"})
-                return self._say_ai(LINES["callback_ok"][self.lang].format(
-                    when=f"{_spoken_date(when.date(), self.lang)}, {when.strftime('%I:%M %p').lstrip('0').lower()}"))
-            return self._say_ai(self._line("callback_ask"))
+            return self._book_callback(self._time_said(u) or value or self._part_of_day_said(u) or "")
         elif label == "want_human":
             self._run("transfer_to_human", {"reason": "customer asked for a person"})
             return self._say_ai(self._line("transfer"))
@@ -615,6 +634,28 @@ class Agent:
             return self._say_ai(self._line("offtopic") + " " + self._reask())
         return self._say_ai(self._line("unclear") + " " + self._reask())
 
+    def _book_callback(self, when_ist: str) -> str:
+        """Book it and close the call, or ask for a time inside the permitted window."""
+        res = self._t_schedule_callback({"when_ist": when_ist, "reason": "customer asked for a later call"})
+        if "error" in res:
+            self.asked_call_time = True
+            return self._say_ai(self._line("callback_ask"))
+        when = datetime.strptime(res["scheduled_for_ist"], "%Y-%m-%d %H:%M")
+        self._t_end_call({"outcome": "callback_requested", "note": f"callback {res['scheduled_for_ist']} IST"})
+        return self._say_ai(LINES["callback_ok"][self.lang].format(
+            when=f"{_spoken_date(when.date(), self.lang)}, {when.strftime('%I:%M %p').lstrip('0').lower()}"))
+
+    def _part_of_day_said(self, u: str) -> str | None:
+        """'kal subah' / 'this evening', no clock time -> a sensible hour. None when no part of the day is named."""
+        for rx, hour in ((r"subah|savere|morning", 10), (r"dopahar|afternoon|lunch", 14), (r"shaam|\bsham\b|evening", 17)):
+            if re.search(rx, u, re.I):
+                days = 2 if REL_PARSO.search(u) else 1 if REL_KAL.search(u) else 0
+                when = datetime.combine(self.today + timedelta(days=days), dtime(hour, 0), tzinfo=IST)
+                if when <= self.now:
+                    when += timedelta(days=1)
+                return when.strftime("%Y-%m-%d %H:%M")
+        return None
+
     def _time_said(self, u: str) -> str | None:
         """'kal shaam 5 baje' -> 'YYYY-MM-DD 17:00'. None when no clock time is named."""
         m = CALL_TIME.search(u)
@@ -638,6 +679,8 @@ class Agent:
         return text
 
     def _classify(self, u: str) -> tuple[str, str | None]:
+        if UNDERSTANDING == "small":
+            return small_model.classify(u)[0], None      # dates and times are read from the words by code
         last_agent = next((m.get("content") or "" for m in reversed(self.messages)
                            if m["role"] == "assistant" and m.get("content")), "")
         days = "; ".join(f"{(self.today + timedelta(days=i)).isoformat()} {(self.today + timedelta(days=i)).strftime('%a')}"

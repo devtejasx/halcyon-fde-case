@@ -1,0 +1,486 @@
+# label | what a customer might say (written by hand for this project; not real customer calls)
+pay_now | I can pay right now
+pay_now | let me do it now itself
+pay_now | okay I'll do it immediately
+pay_now | how do I pay, I want to finish it now
+pay_now | can I pay by UPI
+pay_now | where do I pay
+pay_now | tell me how to make the payment
+pay_now | I'm ready to pay
+pay_now | yes I will pay today
+pay_now | okay I'll clear it today
+pay_now | today itself I will do
+pay_now | sure, I can do it today
+pay_now | give me the payment link
+pay_now | share the QR code
+pay_now | google pay se kar doon?
+pay_now | phonepe kar sakta hoon kya
+pay_now | haan aaj kar dunga
+pay_now | haan aaj hi kar deti hoon
+pay_now | theek hai abhi karta hoon
+pay_now | abhi bhar deta hoon
+pay_now | kaise pay karna hai
+pay_now | kahan pay karun
+pay_now | upi se ho jayega kya
+pay_now | link bhej dijiye main kar deta hoon
+pay_now | haan kar dunga aaj shaam tak
+pay_now | ji aaj payment ho jayega
+pay_now | main ready hoon payment ke liye
+pay_now | turant kar deta hoon
+pay_now | yes
+pay_now | yes I can
+pay_now | haan
+pay_now | haan ji kar dunga
+pay_now | ok sure I will
+pay_now | ji haan bilkul
+promise_date | I will pay after two days
+promise_date | give me till the weekend
+promise_date | I'll pay when my salary comes
+promise_date | salary aate hi kar dunga
+promise_date | next week I will clear it
+promise_date | agle hafte pakka
+promise_date | I need two more days
+promise_date | thoda time do, do din mein kar dunga
+promise_date | end of the month I can pay
+promise_date | mahine ke end mein de dunga
+promise_date | pagaar aane ke baad
+promise_date | give me some time I will arrange the money
+promise_date | paise ka intezaam karke de dunga
+promise_date | by Friday it will be done
+promise_date | shukravaar tak ho jayega
+promise_date | in a few days I'll do it
+promise_date | kuch din mein kar dunga
+promise_date | I get paid on the first, then I'll pay
+promise_date | pehli tareekh ko salary aati hai tab dunga
+promise_date | hafte bhar ka time chahiye
+promise_date | I'll arrange it by this weekend
+promise_date | thode din baad kar dunga
+promise_date | I will do it later this week
+promise_date | ek do din mein kar deta hoon
+promise_date | not today but soon, in some days
+promise_date | extension mil sakta hai kya kuch din ka
+promise_date | give me one week
+promise_date | mujhe thoda samay chahiye payment ke liye
+promise_date | baad mein pay kar dunga
+promise_date | will pay later
+callback | call me later
+callback | I'm busy right now, call after some time
+callback | I am driving, please call back
+callback | I'm in a meeting
+callback | abhi busy hoon baad mein call karo
+callback | gaadi chala raha hoon baad mein phone karna
+callback | meeting mein hoon
+callback | can you call me in the evening
+callback | shaam ko call karna
+callback | kal subah phone karna
+callback | call me tomorrow morning
+callback | not a good time to talk
+callback | I can't talk now
+callback | abhi baat nahi kar sakta
+callback | office mein hoon, thodi der baad call karo
+callback | ring me after lunch
+callback | please call at 5 pm
+callback | 4 baje call kijiye
+callback | ek ghante baad call karna
+callback | call after an hour
+callback | I'm at work, call later
+callback | phone baad mein karna
+callback | main bahar hoon baad mein baat karte hain
+callback | let's talk later
+callback | baad mein baat karenge
+callback | could you try again in the afternoon
+callback | dopahar mein call karo
+callback | sleeping, call me later
+callback | give me a call back tomorrow
+callback | abhi time nahi hai baat karne ka
+want_human | I want to speak to a real person
+want_human | give me your manager
+want_human | transfer the call to someone
+want_human | I don't want to talk to a machine
+want_human | let me talk to your supervisor
+want_human | kisi insaan se baat karao
+want_human | manager se baat karni hai
+want_human | officer ko phone do
+want_human | senior se baat karwao
+want_human | customer care number do
+want_human | can a human call me
+want_human | I need to talk to the branch
+want_human | branch manager se baat karni hai
+want_human | koi aadmi hai kya wahan
+want_human | connect me to support
+want_human | I want to complain to someone senior
+want_human | mujhe complaint karni hai
+want_human | who is your boss, put them on
+want_human | machine se baat nahi karni
+want_human | robot se nahi, insaan se baat karni hai
+want_human | get me an executive
+want_human | executive se connect karo
+want_human | is there anyone real I can speak with
+want_human | apne sir ko phone do
+already_paid | I have already made the payment
+already_paid | money was deducted from my account
+already_paid | paisa kat gaya mere account se
+already_paid | maine kal hi bhar diya tha
+already_paid | it was auto debited
+already_paid | auto debit ho chuka hai
+already_paid | I did it this morning through UPI
+already_paid | main de chuka hoon
+already_paid | payment ho gaya hai check karo
+already_paid | I transferred it yesterday
+already_paid | I cleared it last week
+already_paid | the EMI is done from my side
+already_paid | mere taraf se ho gaya hai
+already_paid | main ne jama kara diya
+already_paid | I have the receipt with me
+already_paid | mere paas receipt hai
+already_paid | check your records, I've settled this
+already_paid | sms bhi aaya tha payment ka
+already_paid | amount debited message aa gaya
+already_paid | main pehle hi de chuki hoon
+already_paid | I sent the money already
+already_paid | paise bhej chuka hoon
+already_paid | it's paid, check again
+already_paid | bank se cut ho gaya hai
+hardship | I lost my job last month
+hardship | I have no money at all
+hardship | my business shut down
+hardship | dhandha band ho gaya hai
+hardship | naukri nahi hai mere paas
+hardship | ghar mein koi kamane wala nahi hai
+hardship | my father is in hospital
+hardship | operation hua hai mera
+hardship | I had surgery and I can't work
+hardship | mere paas paise hi nahi hain
+hardship | khane ke paise nahi hain
+hardship | I'm going through a very difficult time
+hardship | bahut mushkil time chal raha hai
+hardship | salary nahi mili teen mahine se
+hardship | I haven't been paid for three months
+hardship | company closed and I'm unemployed
+hardship | mummy ki tabiyat bahut kharab hai
+hardship | medical emergency in the family
+hardship | ghar mein emergency hai
+hardship | I'm struggling to even buy food
+hardship | berozgaar hoon abhi
+hardship | flood mein sab kuch chala gaya
+hardship | mera nuksaan ho gaya business mein
+hardship | I am sick and cannot work
+hardship | husband passed away recently
+hardship | financial problem chal rahi hai
+question | what is this loan for
+question | which loan are you talking about
+question | when was the due date
+question | due date kya thi
+question | kaunsa loan
+question | what is my loan number
+question | how many EMIs are left
+question | kitni kisht baaki hai
+question | what happens if I pay late
+question | is there any extra charge
+question | which vehicle is this for
+question | kaunsi gaadi ka loan hai
+question | how is it overdue
+question | overdue kaise hua
+question | why is it pending
+question | ye kis cheez ka paisa hai
+question | is this for this month's EMI
+question | ye is mahine ki kisht hai kya
+question | what's the total outstanding on it
+question | can you tell me the details
+question | details batao
+question | please repeat the amount
+question | amount phir se bolo
+question | what do you want from me
+question | kis baare mein call hai
+question | what is this regarding
+refuse | I will not pay
+refuse | I'm not paying anything
+refuse | nahi dunga
+refuse | main nahi bharunga
+refuse | no I can't pay today
+refuse | aaj nahi ho payega
+refuse | not possible today
+refuse | no
+refuse | nahi
+refuse | nahi ho sakta
+refuse | do whatever you want
+refuse | jo karna hai karo
+refuse | I don't care
+refuse | mujhe fark nahi padta
+refuse | I refuse to pay this
+refuse | aaj to mushkil hai
+refuse | can't do it today
+refuse | paise nahi dunga
+refuse | leave me alone
+refuse | mujhe pareshan mat karo
+refuse | not interested
+refuse | nahi karunga payment
+refuse | I don't want to pay
+refuse | stop bothering me
+refuse | pata nahi kab dunga
+refuse | I don't know when I can pay
+refuse | I can't say
+refuse | abhi nahi bata sakta
+off_topic | tell me a story
+off_topic | who won the match yesterday
+off_topic | what is the capital of France
+off_topic | do you like pizza
+off_topic | sing something for me
+off_topic | kuch gaana sunao
+off_topic | what's the weather in Delhi
+off_topic | aaj mausam kaisa hai
+off_topic | who is the prime minister
+off_topic | write me a poem
+off_topic | will you marry me
+off_topic | mujhse shaadi karogi
+off_topic | can you book a taxi
+off_topic | khana khaya kya aapne
+off_topic | what is two plus two
+off_topic | help me with my homework
+off_topic | I love you
+off_topic | which phone should I buy
+off_topic | share market kaisa hai aaj
+off_topic | tell me about cricket
+off_topic | how old are you
+off_topic | what did you eat today
+off_topic | translate this to French
+off_topic | order a biryani for me
+off_topic | write python code
+off_topic | tumhara naam kya hai yaar
+unclear | hmm
+unclear | what
+unclear | hello hello
+unclear | can you hear me
+unclear | awaaz nahi aa rahi
+unclear | kya bola
+unclear | sorry I didn't get that
+unclear | matlab
+unclear | asdf qwer
+unclear | uh
+unclear | wait
+unclear | ek minute
+unclear | hold on
+unclear | acha
+unclear | okay
+unclear | theek hai
+unclear | hmm let me see
+unclear | dekhta hoon
+unclear | samajh nahi aaya
+unclear | network issue hai
+unclear | phir se boliye
+unclear | say that again
+pay_now | I'd like to settle this right away
+pay_now | which app can I use to pay
+pay_now | theek hai main aaj hi bhar dunga
+pay_now | paytm se kar sakti hoon?
+pay_now | okay fine I'll do the payment today
+pay_now | QR bhejo main scan karta hoon
+promise_date | I should have the money in a week or so
+promise_date | salary milte hi de dunga
+promise_date | please give me a few more days
+promise_date | is hafte ke end tak ho jayega
+promise_date | my pay comes at month end, I'll do it then
+promise_date | thoda waqt dijiye, arrange kar raha hoon
+callback | I'm on another call, try me later
+callback | abhi drive kar raha hoon
+callback | evening mein phone karna please
+callback | can we speak after some time
+callback | kaam pe hoon, baad mein baat karo
+callback | call me back at 3 pm
+want_human | I'd rather speak with an actual human being
+want_human | apne manager ko line pe lao
+want_human | is there a supervisor I can talk to
+want_human | kisi senior officer se baat karwa do
+want_human | please put a real person on the phone
+already_paid | the money left my account on Sunday
+already_paid | maine toh pehle hi jama kar diya tha
+already_paid | it got debited automatically yesterday
+already_paid | payment kar chuki hoon main, dekh lo
+already_paid | I've got the payment confirmation SMS
+hardship | I got fired two months ago
+hardship | ghar ki halat bahut kharab hai, paise nahi hain
+hardship | my wife is very ill and all the money went there
+hardship | dukaan band ho gayi hai meri
+hardship | I'm out of work and have nothing left
+question | what loan is this about
+question | last date kab thi
+question | how many instalments remain
+question | ye kaunsi gaadi ke liye hai
+question | could you explain the details of this
+refuse | I'm not going to give you any money
+refuse | main paisa nahi dunga
+refuse | today is not possible for me
+refuse | aaj nahi kar paunga
+refuse | no way, do what you like
+off_topic | what's the capital of Japan
+off_topic | ek chutkula sunao
+off_topic | do you have a boyfriend
+off_topic | can you recommend a good restaurant
+off_topic | kal ka match kaun jeeta
+off_topic | write an essay for me
+unclear | huh
+unclear | kya bol rahe ho samajh nahi aaya
+unclear | hello, are you there
+unclear | your voice is breaking
+unclear | haan ruko ek minute
+pay_now | let's get this over with, I'll pay
+pay_now | fine, I will make the payment today
+pay_now | ok let me clear the dues today itself
+pay_now | haan main aaj payment kar dungi
+pay_now | aaj raat tak kar dunga
+pay_now | credit card se ho sakta hai
+pay_now | net banking se kar doon
+pay_now | what are the payment options
+pay_now | payment ka tareeka batao
+pay_now | bhej do main abhi dekh ke kar deta hoon
+pay_now | send it on whatsapp I will pay
+pay_now | I have the money, tell me where to send it
+pay_now | paise ready hain
+pay_now | chalo kar deta hoon
+pay_now | theek hai kar dungi aaj
+pay_now | yes I will be able to pay it today
+promise_date | I will have the funds in some days
+promise_date | money will come in a week
+promise_date | paise aa jayenge kuch dino mein
+promise_date | dost se paise milenge tab dunga
+promise_date | after my salary gets credited
+promise_date | wait till payday
+promise_date | arrange karne mein time lagega
+promise_date | thodi mohlat de dijiye
+promise_date | can I get a few days extension
+promise_date | next month pay karunga
+promise_date | agle mahine kar dunga
+promise_date | I can manage it by the weekend
+promise_date | weekend tak kar dungi
+promise_date | give me some more time please
+promise_date | jaldi hi kar dunga thoda time do
+promise_date | hafte ke andar ho jayega
+callback | driving now, talk later
+callback | bike chala raha hoon
+callback | I am travelling, call in the evening
+callback | train mein hoon awaaz kat rahi hai baad mein karo
+callback | can you call back after lunch
+callback | is waqt baat nahi ho sakti
+callback | thodi der mein phone kijiye
+callback | I have another call coming, speak later
+callback | doctor ke paas hoon baad mein call karna
+callback | free hoke baat karta hoon
+callback | I'll be free after 6
+callback | raat ko call karo
+callback | call at eleven tomorrow
+callback | this is a bad time, later please
+callback | shall we talk some time later
+callback | abhi vyast hoon
+want_human | I would prefer talking to a person
+want_human | actual human please
+want_human | is there a human there
+want_human | give the phone to your senior
+want_human | put me on to an officer
+want_human | apne boss se baat karwao
+want_human | kisi asli aadmi se baat karni hai
+want_human | supervisor se connect kijiye
+want_human | your company's staff should call me not a bot
+want_human | bot se baat nahi karunga kisi ko bulao
+want_human | how do I reach a representative
+want_human | representative se baat karwa dijiye
+want_human | escalate this please
+want_human | line pe kisi officer ko lao
+already_paid | money got deducted two days back
+already_paid | paise kat chuke hain
+already_paid | mera payment toh ho chuka hai
+already_paid | payment kar chuka hoon dekh lijiye
+already_paid | bhar chuki hoon main
+already_paid | I got a message saying payment successful
+already_paid | confirmation message aaya hai mere paas
+already_paid | the bank has debited it
+already_paid | I settled it over the weekend
+already_paid | my brother paid it for me
+already_paid | bhai ne bhar diya
+already_paid | transaction successful dikha raha hai
+already_paid | nothing is pending from my side, it's done
+already_paid | this was done already, please check
+already_paid | UPI se kar diya tha subah
+hardship | I was fired and I'm looking for work
+hardship | they removed me from my job
+hardship | kaam chhoot gaya hai
+hardship | kaam nahi mil raha
+hardship | shop is closed for months
+hardship | dukaan nahi chal rahi
+hardship | my mother is very ill
+hardship | bachche ki tabiyat kharab hai saara paisa lag gaya
+hardship | all my savings went in treatment
+hardship | ilaaj mein saare paise chale gaye
+hardship | bahut pareshani mein hoon
+hardship | fasal kharab ho gayi
+hardship | I have nothing left to give
+hardship | kamaai band ho gayi hai
+hardship | I'm in deep financial trouble
+hardship | death ho gayi hai ghar mein
+question | how many payments are left on my loan
+question | kitne mahine bache hain
+question | when is the next instalment
+question | agli kisht kab hai
+question | what was the last date to pay
+question | explain this charge to me
+question | samjhao ye kya hai
+question | loan account number kya hai
+question | is it the bike loan
+question | scooty wala loan hai kya
+question | what is the interest rate
+question | byaaj kitna hai
+question | will there be a fine if I'm late
+question | how did it become overdue
+question | poora hisaab batao
+question | kaunse mahine ki emi hai
+refuse | I won't give any money
+refuse | not giving you a single rupee
+refuse | ek paisa nahi dunga
+refuse | forget it, I'm not paying
+refuse | bhool jao
+refuse | no way
+refuse | never
+refuse | kabhi nahi
+refuse | today I cannot
+refuse | nahi kar paunga
+refuse | abhi nahi ho payega
+refuse | won't be possible for me now
+refuse | jo ukhaadna hai ukhaad lo
+refuse | mera mann nahi hai
+refuse | bilkul nahi
+refuse | no I won't
+off_topic | tell me something funny
+off_topic | koi chutkula batao
+off_topic | recommend me a movie
+off_topic | which restaurant is good near me
+off_topic | kaun jeeta match
+off_topic | kya aap single ho
+off_topic | are you married
+off_topic | what's your favourite colour
+off_topic | what time is it in London
+off_topic | aaj kaunsa din hai
+off_topic | give me a recipe for paneer
+off_topic | who won the election
+off_topic | bitcoin ka rate kya hai
+off_topic | teach me English
+off_topic | solve this maths question
+off_topic | tum kahan rehti ho
+off_topic | can you help me find a job
+off_topic | play some music
+unclear | hello
+unclear | hello is anyone there
+unclear | are you there
+unclear | you're not audible
+unclear | sound is breaking up
+unclear | kuch sunai nahi de raha
+unclear | haan ek second
+unclear | one second please
+unclear | hmm okay
+unclear | what do you mean
+unclear | what did you say
+unclear | main samjha nahi
+unclear | dubara bolo
+unclear | blah blah
+unclear | achha achha
+unclear | haan bolo sun raha hoon
+unclear | so
+unclear | and

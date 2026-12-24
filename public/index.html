@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halcyon call demo: a loan reminder agent you can talk to</title>
+<meta name="description" content="Answer a call from a collections agent in English, Hindi or Hinglish, and see what gets saved at the lender. A demo with a fictional lender.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A loan agent is calling you">
+<meta property="og:description" content="Pick up, answer by voice or typing, and see what the agent saves at the lender. A demo with a fictional lender.">
+<meta property="og:url" content="https://halcyon-call-demo.vercel.app/">
+<meta property="og:image" content="https://halcyon-call-demo.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#16181d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd21f'/%3E%3Cpath d='M10.5 8.5l3 4-1.8 2.2a11 11 0 0 0 5.6 5.6l2.2-1.8 4 3-1 3c-7.500.8-15.300-7-15-15z' fill='%2316181d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+  :root {
+    --ink: #16181d; --soft: #555b66; --road: #e7e9ec; --paper: #fff; --rule: #cdd1d7;
+    --plate: #ffd21f; --ind: #1c4fc4; --go: #12703f; --stop: #b3301b;
+    --body: "Barlow", system-ui, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+    --tight: "Barlow Condensed", "Arial Narrow", "Barlow", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--road); color: var(--ink); font: 400 17px/1.5 var(--body); }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { font-family: var(--tight); font-weight: 700; line-height: 1.02; text-wrap: balance; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
+  :focus-visible { outline: 3px solid var(--ind); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  .notice { background: var(--ink); color: #fff; font-size: 15px; }
+  .notice .wrap { padding-top: 9px; padding-bottom: 9px; }
+
+  /* number plate: the loans are for two-wheelers, so a loan is shown the way its vehicle would be */
+  .plate { display: inline-flex; align-items: stretch; border: 2px solid var(--ink); border-radius: 5px; overflow: hidden; background: #fff;
+    color: var(--ink); font: 700 17px/1 var(--tight); white-space: nowrap; justify-self: start; }
+  .plate i { background: var(--ind); color: #fff; font: 700 9px/1 var(--tight); padding: 0 4px 3px; display: flex; align-items: flex-end; }
+  .plate b { padding: 5px 7px 4px; font-weight: 700; }
+
+  .btn { border: 2px solid var(--ink); background: var(--paper); border-radius: 8px; padding: 9px 16px; font-weight: 600; min-height: 46px; }
+  .btn:hover:not(:disabled) { background: #f3f4f6; }
+  .btn.main { background: var(--plate); }
+  .btn.main:hover:not(:disabled) { background: #ffdc4d; }
+  .link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---- choosing a call */
+  .intro { background: var(--plate); border-bottom: 2px solid var(--ink); }
+  .intro .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; align-items: center; padding-top: 46px; padding-bottom: 46px; }
+  .intro h1 { font-size: clamp(46px, 8vw, 96px); letter-spacing: -.01em; }
+  .intro p.lead { margin-top: 16px; font-size: 20px; max-width: 46ch; }
+  .incoming { background: var(--ink); color: #fff; border: 0; border-radius: 26px; padding: 28px 24px 24px; width: 100%; display: grid; justify-items: center; gap: 4px; text-align: center; }
+  .incoming:hover:not(:disabled) .pickup { background: #178a4f; }
+  .incoming .big { font: 700 34px/1.05 var(--tight); }
+  .incoming .to { color: #d4d7dd; }
+  .incoming .pickup { width: 76px; height: 76px; margin: 20px 0 8px; animation: ring 2.6s ease-in-out infinite; }
+  .incoming .pickup svg { width: 32px; height: 32px; }
+  .incoming .act { font-weight: 600; font-size: 19px; }
+  .pickhead { display: flex; justify-content: space-between; align-items: end; gap: 12px 30px; flex-wrap: wrap; padding: 38px 0 16px; }
+  .pickhead h2 { font-size: 40px; }
+  .tongues { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; }
+  .tongues legend { float: left; padding: 0; color: var(--soft); }
+  .tongues div { display: flex; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--paper); }
+  .tongues label { cursor: pointer; position: relative; }
+  .tongues label + label { border-left: 2px solid var(--ink); }
+  .tongues input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .tongues span { display: block; padding: 8px 15px; font-weight: 600; min-height: 42px; }
+  .tongues input:checked + span { background: var(--ink); color: #fff; }
+  .tongues input:focus-visible + span { outline: 3px solid var(--ind); outline-offset: -5px; }
+  .calls { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; border-top: 2px solid var(--ink); }
+  .calls button { width: 100%; height: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 16px 4px;
+    display: grid; grid-template-columns: 84px 1fr auto; gap: 4px 14px; align-items: start; }
+  .calls .pickup { align-self: center; }
+  .calls button:hover:not(:disabled) { background: var(--paper); }
+  .calls button:hover .pickup { background: #178a4f; }
+  .calls .when { white-space: nowrap; font: 700 22px/1 var(--tight); font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .calls .what { font-weight: 600; font-size: 19px; line-height: 1.25; display: block; }
+  .calls .brief { color: var(--soft); display: block; line-height: 1.4; margin-top: 2px; }
+  .calls .only { font-weight: 500; font-size: 15px; color: var(--ind); }
+  .pickup { width: 46px; height: 46px; border-radius: 50%; background: var(--go); color: #fff; display: grid; place-items: center; flex: none; }
+  .pickup svg { width: 21px; height: 21px; }
+  .own { padding: 14px 4px 0; }
+  .own form { max-width: 900px; }
+  .own summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  .own form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; padding: 10px 0 4px; align-items: end; }
+  .own label { display: grid; gap: 4px; font-size: 15px; font-weight: 500; }
+  .own input, .own select { border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); padding: 8px 10px; min-height: 46px; width: 100%; }
+
+  /* ---- on the call */
+  .live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 24px 0 8px; align-items: start; }
+  .phone { background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+    height: min(740px, calc(100dvh - 90px)); min-height: 500px; }
+  .phone header { background: var(--ink); color: #fff; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  .phone header strong { font: 700 25px/1.05 var(--tight); }
+  .phone header small { font-size: 15px; color: #d4d7dd; grid-column: 1; }
+  .phone header .clock { font: 700 25px/1 var(--tight); font-variant-numeric: tabular-nums; grid-row: 1 / span 2; grid-column: 2; }
+  .wave { display: inline-flex; gap: 3px; align-items: center; height: 14px; margin-left: 8px; visibility: hidden; }
+  .wave.on { visibility: visible; }
+  .wave i { width: 3px; height: 100%; background: var(--plate); border-radius: 2px; transform: scaleY(.3); animation: talk .8s ease-in-out infinite alternate; }
+  .wave i:nth-child(2) { animation-delay: .25s; } .wave i:nth-child(3) { animation-delay: .5s; }
+  @keyframes talk { to { transform: scaleY(1); } }
+  .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .say { max-width: 86%; padding: 9px 14px; border-radius: 14px; overflow-wrap: anywhere; }
+  .say.agent { background: var(--road); border-bottom-left-radius: 3px; align-self: flex-start; }
+  .say.you { background: var(--plate); border-bottom-right-radius: 3px; align-self: flex-end; }
+  .say.draft { opacity: .6; }
+  .waiting { align-self: flex-start; display: flex; gap: 5px; padding: 12px 4px; }
+  .waiting i { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); animation: wait 1s ease-in-out infinite alternate; }
+  .waiting i:nth-child(2) { animation-delay: .2s; } .waiting i:nth-child(3) { animation-delay: .4s; }
+  @keyframes wait { from { opacity: .25; } }
+  .reply { border-top: 1px solid var(--rule); padding: 12px 16px 16px; display: grid; gap: 10px; }
+  .hints { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hints button { border: 1.5px solid var(--ink); background: var(--paper); border-radius: 999px; padding: 7px 14px; font-size: 16px; min-height: 42px; }
+  .hints button:hover:not(:disabled) { background: var(--road); }
+  .speakrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+  .speakrow input { border: 2px solid var(--ink); border-radius: 8px; padding: 8px 12px; min-width: 0; background: var(--paper); }
+  .mic { width: 48px; padding: 0; display: grid; place-items: center; }
+  .mic svg { width: 22px; height: 22px; }
+  .mic.on { background: var(--stop); border-color: var(--stop); color: #fff; }
+  .tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; flex-wrap: wrap; }
+  .tools label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
+  .tools input { width: 18px; height: 18px; accent-color: var(--ink); }
+  .hangup { background: var(--stop); border-color: var(--stop); color: #fff; }
+  .hangup:hover:not(:disabled) { background: #982613; }
+  .hint-line { font-size: 15px; color: var(--soft); min-height: 1.5em; }
+  .ringing { flex: 1; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 30px; }
+  .ringing .pickup { width: 88px; height: 88px; animation: ring 1.1s ease-in-out infinite; }
+  .ringing .pickup svg { width: 38px; height: 38px; }
+  @keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-9deg); } 20%, 40% { transform: rotate(9deg); } }
+
+  .sms { border: 2px solid var(--ink); border-radius: 12px; padding: 14px; display: grid; gap: 10px; background: var(--paper); }
+  .after { border-top: 1px solid var(--rule); padding: 16px; display: grid; gap: 12px; }
+  .after .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---- what the system did */
+  .system { background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; padding: 20px 22px 24px; min-height: 100%; }
+  .system h2 { font-size: 32px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 12px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .facts dt { font-size: 15px; color: var(--soft); }
+  .facts dd { margin: 0; font-weight: 600; line-height: 1.3; }
+  .outcome { background: var(--plate); border: 2px solid var(--ink); border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; }
+  .outcome.good { background: var(--go); color: #fff; }
+  .outcome h3 { font: 700 36px/1 var(--tight); }
+  .outcome p { margin-top: 8px; line-height: 1.4; }
+  .outcome .where { font-size: 15px; }
+  .outcome a { color: inherit; }
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .log .cue { font-weight: 600; overflow-wrap: anywhere; }
+  .steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+  .steps li { display: grid; grid-template-columns: 80px 1fr; gap: 12px; align-items: start; line-height: 1.4; }
+  .steps .k { font-size: 14px; font-weight: 600; text-align: center; border-radius: 5px; padding: 2px 0; background: var(--road); }
+  .steps .saved .k { background: var(--go); color: #fff; } .steps .blocked .k { background: var(--stop); color: #fff; }
+  .steps .lookup .k { background: #dfe8fb; color: #163e9c; } .steps .ended .k { background: var(--ink); color: #fff; }
+
+  /* ---- lender's records */
+  .records { margin-top: 44px; background: var(--paper); border-top: 2px solid var(--ink); padding: 40px 0 44px; }
+  .records h2 { font-size: 40px; }
+  .records .lead { margin: 8px 0 18px; max-width: 62ch; color: var(--soft); }
+  .rec { border-top: 1px solid var(--rule); }
+  .rec:last-child { border-bottom: 1px solid var(--rule); }
+  .rec summary { cursor: pointer; list-style: none; padding: 14px 4px; display: grid; gap: 4px 18px; align-items: center;
+    grid-template-columns: 132px minmax(130px, 1fr) minmax(170px, 1.3fr) minmax(200px, 2fr) 18px; }
+  .rec summary::-webkit-details-marker { display: none; }
+  .rec summary::after { content: "+"; font: 700 24px/1 var(--tight); }
+  .rec[open] summary::after { content: "–"; }
+  .rec summary:hover { background: var(--road); }
+  .rec .who { font-weight: 600; } .rec .who small, .rec .res small { display: block; font-weight: 400; color: var(--soft); font-size: 15px; }
+  .rec .res { font-weight: 600; } .rec .next { color: var(--soft); }
+  .rec .open { padding: 4px 4px 22px; display: grid; gap: 14px; max-width: 760px; }
+  .rec .open p b { font-weight: 600; }
+  .paid { color: var(--go); }
+  .wipe { margin-top: 18px; }
+
+  footer { background: var(--ink); color: #fff; padding: 44px 0 48px; }
+  footer h2 { font-size: 40px; }
+  footer .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 40px; margin: 18px 0 26px; }
+  footer h3 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  footer p { color: #d4d7dd; }
+  footer a { color: var(--plate); }
+
+  dialog { border: 2px solid var(--ink); border-radius: 16px; padding: 0; width: min(400px, calc(100vw - 32px)); color: var(--ink); }
+  dialog::backdrop { background: rgba(22, 24, 29, .6); }
+  dialog .top { background: var(--plate); padding: 10px 20px; font-weight: 600; }
+  dialog .in { padding: 20px; display: grid; gap: 14px; }
+  dialog .sum { font: 700 54px/1 var(--tight); }
+  .oops { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--stop); color: #fff; padding: 12px 18px; border-radius: 10px;
+    width: max-content; max-width: calc(100vw - 32px); z-index: 5; }
+
+  @media (max-width: 860px) {
+    .hints { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; } .hints button { flex: none; }
+    .live { grid-template-columns: minmax(0, 1fr); }
+    .intro .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 30px; padding-bottom: 32px; }
+    .calls { grid-template-columns: minmax(0, 1fr); }
+    .incoming { grid-template-columns: 1fr auto; justify-items: start; text-align: left; padding: 18px 20px; border-radius: 18px; column-gap: 14px; }
+    .incoming > * { grid-column: 1; } .incoming .pickup { grid-column: 2; grid-row: 1 / span 3; width: 62px; height: 62px; margin: 0; align-self: center; }
+    footer .how { grid-template-columns: minmax(0, 1fr); }
+    .phone { height: calc(100dvh - 60px); min-height: 460px; }
+    .rec summary { grid-template-columns: 1fr 18px; }
+    .rec summary > * { grid-column: 1; } .rec summary::after { grid-column: 2; grid-row: 1; }
+  }
+  @media (max-width: 560px) {
+    .pickhead { padding-top: 28px; }
+    .tongues { flex-wrap: wrap; gap: 6px 12px; }
+    .calls button { grid-template-columns: 1fr auto; }
+    .calls .when { grid-column: 1; font-size: 19px; } .calls .text { grid-column: 1; } .calls .pickup { grid-column: 2; grid-row: 1 / span 2; }
+    .facts { grid-template-columns: 1fr; gap: 6px; } .facts div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+    .system { padding: 18px 16px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pickup, .wave i, .waiting i { animation: none !important; } .wave i { transform: none; } }
+</style>
+</head>
+<body>
+<div class="notice"><div class="wrap">This is a demo. Halcyon Finance is a made-up lender: no real loans, text messages or payments.</div></div>
+
+<main>
+  <section id="pick">
+    <div class="intro"><div class="wrap">
+      <div>
+        <h1>A loan agent is calling you</h1>
+        <p class="lead">You're the customer, and you're late on a scooter loan. Pick up, answer by voice or by typing, and see what the agent saves at the lender.</p>
+      </div>
+      <button class="incoming" id="first">
+        <span class="big">Halcyon Finance</span><span class="to">Incoming call for Priya Nair</span>
+        <span class="pickup"></span><span class="act">Pick up</span>
+      </button>
+    </div></div>
+    <div class="wrap">
+      <div class="pickhead">
+        <h2>Or pick another call</h2>
+        <fieldset class="tongues"><legend>Talk in</legend><div>
+          <label><input type="radio" name="tongue" value="en" checked><span>English</span></label><label><input type="radio" name="tongue" value="hi"><span>Hindi</span></label><label><input type="radio" name="tongue" value="hi-en"><span>Hinglish</span></label>
+        </div></fieldset>
+      </div>
+      <ul class="calls" id="calls"><li class="hint-line" style="padding:16px 4px">Loading the calls…</li></ul>
+      <details class="own">
+        <summary>Set up your own call</summary>
+        <form id="own">
+          <label>Language<select name="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="hi-en">Hinglish</option></select></label>
+          <label>Amount overdue (₹)<input name="overdue" type="number" min="100" max="99999" value="2680" required></label>
+          <label>Time of the call (India)<input name="now" type="datetime-local" value="2026-10-27T11:00" required></label>
+          <label>Already paid at (optional)<input name="paid_at" type="datetime-local"></label>
+          <label>Loan system<select name="down"><option value="">Working</option><option value="1">Down</option></select></label>
+          <button class="btn main">Call me</button>
+        </form>
+      </details>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="live" id="live" hidden>
+      <div class="phone">
+        <header>
+          <strong>Halcyon Finance<span class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i></span></strong><small id="line-info"></small>
+          <span class="clock" id="clock">0:00</span>
+        </header>
+        <div class="ringing" id="ringing"><span class="pickup"></span><p id="ring-text" role="status"></p></div>
+        <div class="chat" id="chat" aria-live="polite" hidden></div>
+        <div class="reply" id="reply" hidden>
+          <div class="hints" id="hints" aria-label="Things you could say"></div>
+          <form class="speakrow" id="speakrow">
+            <input id="typed" maxlength="300" autocomplete="off" aria-label="Your reply" placeholder="Type your reply">
+            <button class="btn main" id="send">Say it</button>
+            <button class="btn mic" id="mic" type="button" aria-label="Speak your reply"></button>
+          </form>
+          <div class="tools">
+            <label><input type="checkbox" id="aloud" checked> Read the agent aloud</label>
+            <button class="btn hangup" id="hangup" type="button">Hang up</button>
+          </div>
+          <p class="hint-line" id="voice-line" role="status"></p>
+        </div>
+        <div class="after" id="after" hidden>
+          <div class="sms" id="sms" hidden><p id="sms-text"></p><div><button class="btn main" id="open-pay">Open the payment page</button></div></div>
+          <p id="after-text"></p>
+          <div class="row"><button class="btn" id="again">Let them call again</button><button class="btn" id="other">Pick another call</button></div>
+        </div>
+      </div>
+
+      <div class="system">
+        <h2>What the system did</h2>
+        <dl class="facts">
+          <div><dt>On the line</dt><dd id="f-who">Not known yet</dd></div>
+          <div><dt>Loan record</dt><dd id="f-loan">Not opened</dd></div>
+          <div><dt>Actually due</dt><dd id="f-due">Not known yet</dd></div>
+        </dl>
+        <div class="outcome" id="outcome" hidden><h3 id="o-title"></h3><p id="o-next"></p><p class="where" id="o-where"></p></div>
+        <p class="hint-line" id="log-empty">Every lookup, rule and save shows up here as you talk.</p>
+        <ol class="log" id="log"></ol>
+      </div>
+    </section>
+  </div>
+
+  <section class="records" id="records">
+    <div class="wrap">
+      <h2>The lender's records</h2>
+      <p class="lead">Every call you take is saved here, as the lender would see it. Only you can see yours, and they are deleted after 30 days. Don't type real personal details.</p>
+      <div id="rec-list"><p class="hint-line">Loading…</p></div>
+      <button class="link wipe" id="wipe" hidden>Delete my calls</button>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <h2>How it works</h2>
+  <div class="how">
+    <div><h3>Rules decide</h3><p>Who may hear about the loan, calling hours, dates and amounts are ordinary code. Someone who has paid is never asked again.</p></div>
+    <div><h3>A small classifier listens</h3><p>When the rules don't already know what you mean, a small text classifier works it out, and the agent speaks a fixed line. There is no large language model online; the laptop version uses a local one here.</p></div>
+    <div><h3>Your voice</h3><p>Speaking uses your browser's own speech service, which in Chrome sends audio to Google. Typing doesn't.</p></div>
+  </div>
+  <p>Built by <a href="https://devtejasx.github.io/tejas-nagmote-portfolio/">Tejas Nagmote</a>. <a href="https://github.com/devtejasx/halcyon-fde-case">Code on GitHub</a></p>
+</div></footer>
+
+<dialog id="pay" aria-labelledby="pay-title">
+  <div class="top">Demo payment page. No real money.</div>
+  <div class="in">
+    <p id="pay-title">Scooter loan EMI</p>
+    <div class="sum" id="pay-sum"></div>
+    <div><span class="plate"><i>IND</i><b id="pay-loan"></b></span></div>
+    <button class="btn main" id="pay-now">Pay with demo money</button>
+    <button class="btn" id="pay-close">Not now</button>
+  </div>
+</dialog>
+<div class="oops" id="oops" role="alert" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PHONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 3.2c.5-.5 1.300-.5 1.700.100l2.200 3c.4.5.300 1.200-.100 1.600L9 9.500a13 13 0 0 0 5.500 5.500l1.600-1.400c.400-.4 1.100-.5 1.600-.100l3 2.200c.600.400.600 1.200.100 1.700l-1.900 1.900c-.700.700-1.700 1-2.700.700C9.900 18.200 5.800 14.100 4 7.800c-.300-1 0-2 .7-2.700z"/></svg>';
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/></svg>';
+const KIND = { rule: "Rule", classifier: "Heard", lookup: "Checked", saved: "Saved", blocked: "Stopped", ended: "Ended" };
+const call = { id: null, state: null, lang: "en", busy: false, over: true, record: null, began: 0, tick: 0, run: 0 };
+
+const rupees = n => "₹" + Number(n).toLocaleString("en-IN");
+const clock = ts => new Date(ts.replace(" ", "T")).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function oops(text) { const o = $("oops"); o.textContent = text; o.hidden = false; clearTimeout(o.t); o.t = setTimeout(() => { o.hidden = true; }, 6000); }
+
+async function api(method, path, body) {
+  let r;
+  try { r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error("Can't reach the server. Check your connection and try again."); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  return data;
+}
+
+/* ---------------------------------------------------------------- agent's voice */
+const synth = window.speechSynthesis;
+let voiceTurn = 0;
+function bestVoice(lang) {
+  const hindi = lang !== "en";
+  const score = v => (/hi[-_]IN/i.test(v.lang) ? (hindi ? 60 : 5) : /en[-_]IN/i.test(v.lang) ? (hindi ? 20 : 60) : /^en/i.test(v.lang) ? 10 : 0)
+    + (/natural/i.test(v.name) ? 30 : /google/i.test(v.name) ? 18 : 0) + (/swara|neerja|heera|kalpana/i.test(v.name) ? 3 : 0);
+  return (synth ? synth.getVoices() : []).slice().sort((a, b) => score(b) - score(a))[0];
+}
+if (synth) synth.getVoices();
+const wave = on => $("wave").classList.toggle("on", on);
+function hush() { voiceTurn++; wave(false); if (synth) synth.cancel(); }
+function speak(text, hindiText, then) {
+  hush();
+  if (!synth || !$("aloud").checked || !text) { then && then(); return; }
+  const mine = voiceTurn, v = bestVoice(call.lang);
+  const hindiVoice = v && /hi[-_]IN/i.test(v.lang);
+  if (call.lang !== "en" && !hindiVoice) $("voice-line").textContent = "This browser has no Hindi voice, so it will sound off. Edge and Chrome have one.";
+  const parts = (hindiVoice && hindiText ? hindiText : text).split(/(?<=[.?!।])\s+/).filter(Boolean);
+  const next = () => {
+    if (mine !== voiceTurn) return;
+    if (!parts.length) { wave(false); then && then(); return; }
+    const u = new SpeechSynthesisUtterance(parts.shift());
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = call.lang === "en" ? "en-IN" : "hi-IN";
+    u.onstart = () => { if (mine === voiceTurn) wave(true); };
+    u.onend = next; u.onerror = () => { if (mine === voiceTurn) { voiceTurn++; wave(false); } };
+    synth.speak(u);
+  };
+  next();
+}
+$("aloud").onchange = () => { if (!$("aloud").checked) hush(); };
+
+/* ---------------------------------------------------------------- your voice */
+const Hear = window.SpeechRecognition || window.webkitSpeechRecognition;
+let ears = null, handsFree = false;
+$("mic").innerHTML = MIC;
+if (!Hear) $("mic").hidden = true;
+function listen() {
+  if (!Hear || call.busy || call.over || ears) return;
+  hush();
+  ears = new Hear(); ears.lang = call.lang === "hi" ? "hi-IN" : "en-IN"; ears.interimResults = true;
+  let said = "", draft = null;
+  ears.onstart = () => { $("mic").classList.add("on"); $("mic").setAttribute("aria-label", "Stop listening"); $("voice-line").textContent = "Listening…"; };
+  ears.onresult = e => {
+    said = [...e.results].map(r => r[0].transcript).join(" ").trim();
+    if (!draft) draft = bubble("you draft", said); else draft.textContent = said;
+  };
+  ears.onerror = e => {
+    handsFree = false;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") oops("The microphone is blocked for this page. Allow it in the address bar, or type instead.");
+    else if (e.error === "network") oops("Speech recognition isn't available right now. Type your reply instead.");
+  };
+  ears.onend = () => {
+    ears = null; $("mic").classList.remove("on"); $("mic").setAttribute("aria-label", "Speak your reply"); $("voice-line").textContent = "";
+    if (draft) draft.remove();
+    if (said && !call.over) reply(said);
+  };
+  ears.start();
+}
+$("mic").onclick = () => { if (ears) { handsFree = false; ears.stop(); } else { handsFree = true; listen(); } };
+
+/* ---------------------------------------------------------------- the call */
+function bubble(cls, text) { const b = el("p", "say " + cls, text); $("chat").append(b); $("chat").scrollTop = 1e6; return b; }
+
+function steps(list) {
+  const ul = el("ul", "steps");
+  list.forEach(s => { const li = el("li", s.kind); li.append(el("span", "k", KIND[s.kind]), el("span", "", s.text)); ul.append(li); });
+  return ul;
+}
+function logTurn(turn) {
+  if (!turn.steps.length) return;
+  $("log-empty").hidden = true;
+  const li = el("li"); li.append(el("p", "cue", turn.customer == null ? "The call connects" : "You: " + turn.customer), steps(turn.steps));
+  $("log").append(li);
+}
+
+function showFacts(a) {
+  $("f-who").textContent = { confirmed: "The customer", wrong_person: "Someone else" }[a.identity] || "Not known yet";
+  $("f-loan").textContent = a.overdue != null ? rupees(a.overdue) + " overdue at " + clock(a.record_at) : a.situation === "UNAVAILABLE" ? "Can't be reached" : "Not opened";
+  $("f-due").textContent = a.situation === "PAID_PENDING_POSTING" ? "Nothing, already paid" : a.due != null ? rupees(a.due) : "Not known yet";
+}
+
+function setBusy(on) {
+  call.busy = on;
+  [$("send"), $("mic"), $("hangup"), ...$("hints").children].forEach(b => { b.disabled = on; });
+}
+
+function show(r) {
+  Object.assign(call, { id: r.id, state: r.state, record: r.record });
+  showFacts(r.account);
+  $("hints").replaceChildren(...r.suggest.map(text => { const b = el("button", "", text); b.type = "button"; b.onclick = () => reply(text); return b; }));
+}
+
+async function begin(body, title) {
+  const run = ++call.run;
+  if (synth) synth.speak(new SpeechSynthesisUtterance(""));      // phones only allow speech that starts from a tap
+  handsFree = false;
+  $("pick").hidden = true; $("live").hidden = false; $("ringing").hidden = false; $("chat").hidden = $("reply").hidden = $("after").hidden = $("outcome").hidden = true;
+  $("chat").replaceChildren(); $("log").replaceChildren(); $("log-empty").hidden = false; $("again").classList.remove("main"); $("clock").textContent = "0:00"; $("line-info").textContent = ""; $("voice-line").textContent = "";
+  $("ring-text").textContent = title; showFacts({});
+  $("live").scrollIntoView({ block: "start" });
+  try {
+    const [r] = await Promise.all([api("POST", "/api/calls", body), new Promise(ok => setTimeout(ok, 1300))]);
+    if (run !== call.run) return;
+    const s = r.state.setup;
+    call.lang = s.lang; call.over = false; call.began = Date.now();
+    $("line-info").textContent = `to ${s.name}, ${new Date(s.now.replace(" ", "T")).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`;
+    clearInterval(call.tick);
+    call.tick = setInterval(() => { const t = Math.floor((Date.now() - call.began) / 1000); $("clock").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }, 500);
+    $("ringing").hidden = true; $("chat").hidden = $("reply").hidden = false;
+    show(r); setBusy(false); bubble("agent", r.reply); logTurn(r.turn);
+    afterAgent(r);
+    if (!r.record.ended && matchMedia("(hover: hover)").matches) $("typed").focus({ preventScroll: true });
+  } catch (e) { if (run === call.run) { oops(e.message); choose(); } }
+}
+
+async function reply(text) {
+  text = text.trim();
+  if (!text || call.busy || call.over) return;
+  hush(); if (ears) { ears.onend = null; ears.abort(); ears = null; $("mic").classList.remove("on"); }
+  const run = call.run, mine = bubble("you", text), wait = el("p", "waiting");
+  wait.append(el("i"), el("i"), el("i"));
+  setBusy(true); $("chat").append(wait); $("typed").value = "";
+  try {
+    const r = await api("POST", `/api/calls/${call.id}/say`, { state: call.state, text });
+    if (run !== call.run) return;
+    wait.remove(); show(r); setBusy(false);
+    if (r.reply) bubble("agent", r.reply);
+    logTurn(r.turn); afterAgent(r);
+  } catch (e) {
+    if (run !== call.run) return;
+    wait.remove(); mine.remove(); setBusy(false); $("typed").value = text; oops(e.message);
+  }
+}
+
+function afterAgent(r) {
+  if (r.record.ended) { finish(r); speak(r.reply, r.speech_hi); }
+  else speak(r.reply, r.speech_hi, () => { if (handsFree) listen(); });
+}
+
+async function hangUp() {
+  if (call.busy || call.over) return;
+  hush(); if (ears) { ears.onend = null; ears.abort(); ears = null; $("mic").classList.remove("on"); }
+  setBusy(true);
+  try { const r = await api("POST", `/api/calls/${call.id}/hangup`, { state: call.state }); show(r); finish(r); }
+  catch (e) { setBusy(false); oops(e.message); }
+}
+
+function finish(r) {
+  const rec = r.record;
+  call.over = true; clearInterval(call.tick);
+  $("reply").hidden = true; $("after").hidden = false; $("outcome").hidden = false;
+  $("o-title").textContent = rec.promise ? `${rupees(rec.promise.amount)} on ${rec.promise.nice}` : rec.result;
+  $("o-next").textContent = (rec.promise ? "Promise to pay. " : "") + rec.next_step;
+  $("outcome").classList.toggle("good", rec.outcome === "paid_pending_posting");
+  $("o-where").textContent = r.saved ? "Saved in the lender's records below." : "This call could not be saved in the records.";
+  $("sms").hidden = !(rec.link && r.saved);
+  if (rec.link) $("sms-text").textContent = `SMS from Halcyon Finance: pay ${rupees(rec.link.amount)} for loan ${r.state.setup.loan_id}.`;
+  $("after-text").textContent = rec.link && r.saved ? "The call has ended, and a text message has arrived." : "The call has ended.";
+  $("again").hidden = !r.saved;
+  $("chat").scrollTop = 1e6;
+  records();
+}
+
+function choose() {
+  call.run++; call.over = true; hush(); clearInterval(call.tick);
+  $("live").hidden = true; $("pick").hidden = false; document.querySelector(".pickhead").scrollIntoView({ block: "start" });
+}
+
+$("speakrow").onsubmit = e => { e.preventDefault(); reply($("typed").value); };
+$("hangup").onclick = hangUp;
+$("other").onclick = choose;
+$("again").onclick = () => begin({ again: call.id }, "The same customer, later. Ringing…");
+
+/* ---------------------------------------------------------------- paying */
+$("open-pay").onclick = () => { $("pay-sum").textContent = rupees(call.record.link.amount); $("pay-loan").textContent = call.state.setup.loan_id; $("pay").showModal(); };
+$("pay-close").onclick = () => $("pay").close();
+$("pay-now").onclick = async () => {
+  $("pay-now").disabled = true;
+  try {
+    await api("POST", `/api/calls/${call.id}/pay`);
+    $("pay").close(); $("sms").hidden = true;
+    $("o-title").textContent = rupees(call.record.link.amount) + " paid"; $("o-next").textContent = "Stop calls for this EMI."; $("outcome").classList.add("good"); $("f-due").textContent = "Nothing, paid";
+    $("after-text").textContent = "Paid. The loan record won't show it until tomorrow morning. Let them call again and see if the agent knows.";
+    $("again").classList.add("main"); $("again").focus();
+    records();
+  } catch (e) { oops(e.message); }
+  $("pay-now").disabled = false;
+};
+
+/* ---------------------------------------------------------------- records */
+function recordRow(c) {
+  const d = el("details", "rec"), s = el("summary"), plate = el("span", "plate"), who = el("span", "who", c.setup.name), res = el("span", "res");
+  plate.append(el("i", "", "IND"), el("b", "", c.setup.loan_id));
+  who.append(el("small", "", c.setup.title));
+  res.textContent = c.ended ? c.result : "Not finished";
+  const more = c.payment ? el("small", "paid", `${rupees(c.payment.amount)} paid`) : c.promise ? el("small", "", `${rupees(c.promise.amount)} on ${c.promise.nice}`) : null;
+  if (more) res.append(more);
+  s.append(plate, who, res, el("span", "next", c.payment ? "Paid. Stop calls for this EMI." : c.next_step || "The call was left open."));
+  const box = el("div", "open");
+  if (c.note) { const p = el("p"); p.append(el("b", "", "Note sent to the lender: "), c.note); box.append(p); }
+  const log = el("ol", "log");
+  c.turns.forEach(t => { const li = el("li"); if (t.customer != null) li.append(el("p", "cue", "Customer: " + t.customer)); if (t.steps.length) li.append(steps(t.steps)); if (t.agent) li.append(el("p", "", "Agent: " + t.agent)); log.append(li); });
+  box.append(log); d.append(s, box);
+  return d;
+}
+async function records() {
+  try {
+    const { calls } = await api("GET", "/api/calls");
+    $("rec-list").replaceChildren(...(calls.length ? calls.map(recordRow) : [el("p", "hint-line", "No calls yet. Pick one above and it will show up here.")]));
+    $("wipe").hidden = !calls.length;
+  } catch { $("rec-list").replaceChildren(el("p", "hint-line", "The records can't be loaded right now. Calls still work.")); }
+}
+$("wipe").onclick = async () => { if (!confirm("Delete all your calls from this demo?")) return; try { await api("DELETE", "/api/calls"); records(); } catch (e) { oops(e.message); } };
+
+/* ---------------------------------------------------------------- start */
+document.querySelectorAll("#ringing .pickup, #first .pickup").forEach(x => { x.innerHTML = PHONE; });
+const tongue = () => document.querySelector('[name="tongue"]:checked').value;
+$("first").onclick = () => begin({ situation: "tomorrow", lang: tongue() }, "Calling Priya Nair. That's you…");
+$("own").onsubmit = e => { e.preventDefault(); begin({ custom: Object.fromEntries(new FormData(e.target)) }, "Halcyon Finance is calling…"); };
+async function load() {
+  try {
+    const { situations } = await api("GET", "/api/situations");
+    situations.sort((a, b) => a.now.slice(11) < b.now.slice(11) ? -1 : 1);
+    $("calls").replaceChildren(...situations.map(s => {
+      const li = el("li"), b = el("button"), text = el("span", "text"), what = el("span", "what", s.title), icon = el("span", "pickup");
+      if (s.only) what.append(" ", el("span", "only", "Hindi only"));
+      text.append(what, el("span", "brief", s.brief)); icon.innerHTML = PHONE;
+      b.append(el("span", "when", clock(s.now)), text, icon);
+      b.onclick = () => begin({ situation: s.id, lang: tongue() }, s.id === "spouse" ? "Rajesh's phone is ringing. You pick it up…" : `Calling ${s.name}. That's you…`);
+      li.append(b); return li;
+    }));
+  } catch (e) {
+    const b = el("button", "link", "Try again"), li = el("li"); b.style.cssText = "display:inline;width:auto;padding:0;border:0"; b.onclick = load;
+    li.style.padding = "16px 4px"; li.append(e.message + " ", b); $("calls").replaceChildren(li);
+  }
+}
+load(); records();
+</script>
+</body>
+</html>

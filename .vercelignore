@@ -1,0 +1,21 @@
+# only the demo goes online: no case data, brief, analysis, logs or tests
+/*
+!/agent
+!/api
+!/code
+!/public
+!/web
+!/requirements.txt
+!/vercel.json
+agent/logs
+agent/sim
+agent/ui
+agent/eval_results.json
+agent/AGENT_NOTES.md
+agent/README.md
+code/tests
+code/*.md
+web/.data
+**/test_*.py
+**/__pycache__
+**/.pytest_cache

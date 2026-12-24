@@ -6,6 +6,8 @@
 | 2 | LoanClient fixed to R1–R6 | `code/halcyon_client/client.py`, `code/CHANGES.md` | `cd code && python -m pytest -q` → 34 passed |
 | 3 | Production-safe agent v10 | `agent/agent.py`, `agent/prompts/v10.md`, `agent/AGENT_NOTES.md` | see below |
 
+**Try it online: https://halcyon-call-demo.vercel.app** (nothing to install; see "Online demo" below).
+
 Python 3.10+. Part 1 needs `pandas`; Parts 2–3 need `pytest` only.
 
 ## Running the agent
@@ -27,13 +29,30 @@ On this laptop's CPU (no GPU) a model reply takes roughly 20–60 s, but most tu
 
 Another OpenAI-compatible endpoint can still be used by setting `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`, but the project needs none.
 
-**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 82 passed.
+**Rules enforced in code, no LLM needed:** `cd agent && python -m pytest -q test_agent_rules.py` → 94 passed.
 
 **Call logs:** every call (demo, eval or live) is saved to `agent/logs/` as one JSON file (turns, tool calls, the code's decisions, outcome, what was stored at Halcyon) plus a line in `calls.jsonl`. Customer names are masked; the folder is git-ignored. View with `python agent/call_log.py last`. Turn off with `CALL_LOG=0`.
 
 **Before/after:** `python run_eval.py --agent agent_v9` runs the production v9 agent unchanged (with the fixed LoanClient underneath).
 
-## Voice call screen (the demo)
+## Online demo
+
+[![The demo: a call from the agent, and the promise it saves](public/share.png)](https://halcyon-call-demo.vercel.app)
+
+A public page where anyone can take a call from the agent in English, Hindi or Hinglish, by voice or typing, and see what is saved at the lender. The agent can text a payment link; pay it with demo money, let it call again, and it knows.
+
+| Piece | Where |
+|---|---|
+| Page | `public/index.html` |
+| Backend (runs `agent/agent.py` and the LoanClient) | `web/backend.py`, `api/index.py` |
+| Records: calls and demo payments | `web/store.py`: Postgres online, a SQLite file locally |
+| Tests | `python -m pytest -q web/test_backend.py` → 58 passed |
+
+Run it locally with `python web/backend.py` (http://127.0.0.1:8791). Deploy with `vercel deploy --prod`.
+
+**Different from the laptop version:** a free web host cannot run the 7B model, so `agent/small_model.py`, a small text classifier, does the "what did the customer mean?" step. It is trained on 485 example sentences written for this project (not real customer calls) and got 45 of 50 separate test sentences right. When unsure, the agent asks again. All rules, dates, amounts and spoken lines are the same code, and the 8 official and 8 extra scenarios pass with it.
+
+## Voice call screen (laptop version)
 
 A local web page that looks like a phone call: it rings, you **speak as the customer**, and the agent **answers by voice**. A side panel shows every lookup, rule and save as it happens, and tags each reply **RULE** (fixed line in code) or **AI** (written by the local model).
 

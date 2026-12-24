@@ -1,0 +1,51 @@
+# label | written after tuning was finished, never used for training; run `python small_model.py` to score
+pay_now | alright, I'll pay it now only
+pay_now | gpay number do main bhej deta hoon
+pay_now | haan aaj ho jayega
+pay_now | is there a website where I can pay
+pay_now | ok doing it today
+promise_date | once I receive my wages I will pay
+promise_date | do teen din ruk jao, kar dunga
+promise_date | can you give me time till the weekend
+promise_date | abhi paise nahi hain, agle hafte de dunga
+promise_date | I'll sort it out in some days
+callback | I'm in the middle of something, ring me later
+callback | abhi office mein hoon baad mein phone karna
+callback | could you phone me this evening
+callback | thodi der baad baat karte hain
+callback | I'm on the road, talk to me later
+want_human | get your manager on the call
+want_human | mujhe kisi officer se baat karni hai
+want_human | I won't talk to a bot, give me a person
+want_human | koi senior hai toh unse baat karao
+want_human | let me speak with someone from the branch
+already_paid | it has been paid, look again
+already_paid | paise toh kat gaye the pichle hafte
+already_paid | maine UPI kar diya tha
+already_paid | I made the transfer two days ago
+already_paid | amount already debited from my bank
+hardship | I am unemployed these days
+hardship | mere papa ka operation hai, paise nahi bache
+hardship | our shop closed and there is no money
+hardship | bahut kharab halat hai, kaam nahi hai
+hardship | we had a medical emergency at home
+question | what is the due date
+question | kitni EMI bachi hai
+question | which loan is it
+question | is mahine ki kisht hai ya pichle ki
+question | tell me the loan details
+refuse | I am not going to pay
+refuse | nahi dunga jo karna hai kar lo
+refuse | can't pay today
+refuse | aaj possible nahi hai
+refuse | don't trouble me
+off_topic | sing me a song
+off_topic | aaj barish hogi kya
+off_topic | who is the best cricketer
+off_topic | tumhari umar kya hai
+off_topic | can you order food for me
+unclear | sorry, say it again
+unclear | awaaz kat rahi hai
+unclear | hmm hmm
+unclear | what are you saying
+unclear | ruko zara
